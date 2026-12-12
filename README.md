@@ -1,83 +1,120 @@
 # Arcana
 
-A self-hosted, offline-capable tarot table featuring the Crystal Geometry deck. Arcana is private and client-side: no accounts, analytics, reading history, generated interpretations, or server-side reading data. Cards include short upright and reversed meaning guides for your own interpretation.
+Arcana is a private, offline-capable tarot table built with React, TypeScript, and Vite. Draw from the 78-card Crystal Geometry deck, paste questions from ChatGPT, or choose a built-in layout. Arcana shows short upright and reversed meaning guides and calculates descriptive statistics. It leaves the interpretation to you.
 
-## Run it
+[Open Arcana on GitHub Pages](https://mikenightengale.github.io/arcana/) · [Run locally](#run-locally) · [Reading statistics](#reading-statistics)
 
-With Node.js 22 or newer:
+## Prepare a reading
 
-```sh
-npm ci
-npm run dev
-```
+| What you want to do | How to start |
+| --- | --- |
+| Draw cards without questions | In **Your Reading**, leave **Your spread** blank. Choose **10**, **20**, **40**, **60**, or any count from 1 to the number of cards remaining. |
+| Use your own spread | Paste numbered or bulleted questions into **Your spread**. Open **Spread preview** to check the questions and draw count. |
+| Answer questions manually | Choose **Yes / No** under **Question type**. Select **Answer questions** to skip shuffling. |
+| Use a built-in layout | Open **Spread Library**, choose a preset, edit its questions, and select **Begin this spread**. |
 
-Open the local URL printed by Vite (usually `http://localhost:5173`). Stop the server with **Ctrl+C**.
+To compare related readings, check **Retain statistics across readings** before the first draw. It starts unchecked.
 
-## Use the table
+### Paste a custom or mixed spread
 
-1. Choose **Your Reading** to paste numbered questions for a custom spread or leave the questions empty for an open draw, then choose a draw count. **Spread preview** lets you check the parsed positions before drawing. **Spread Library** offers built-in layouts.
-2. Select **Shuffle the deck** to randomize the remaining cards and their upright or reversed orientations.
-3. Press and hold **Hold to shuffle**, then release to set the deck. With the button focused, you can also hold and release **Space** or **Enter**. Select **Shuffle again** if you want to continue before drawing.
-4. Select **Draw cards** to reveal one card per position, with its question, orientation, and meaning guide. **Copy reading** copies the questions and card names as Markdown, including reversed labels and spread titles. If clipboard access is unavailable, select and copy the reading text instead.
-5. Choose **Prepare another reading** to continue with the remaining cards. Drawn cards stay out of the deck across reloads; **Reset the Deck** restores all 78 cards and clears the current reading and spread.
-
-The table adapts to mobile screens, with the shuffle action below the spread and draw settings. Controls include accessible labels and status announcements, and animations respect your device's reduced-motion preference.
-
-### Spread format
-
-Paste one spread or several titled spreads together. Use Markdown headings to separate spreads; numbering can restart in each section. Arcana draws across all positions in order and retains the section titles in the copied reading.
+**Auto-detect** treats an unheaded list as manual questions when every question has yes/no phrasing. Choose **Tarot** to draw cards for those questions instead. For a mixed reading, use explicit section headings. Numbering can restart in each section.
 
 ```md
 ## Tarot Spread — “Current Direction”
 
 1. **Current Energy**
    What is the dominant energy surrounding this situation?
-2. **What should I focus on next?**
+2. **Support** — What support is available to me?
 
-## Tarot Spread — “Next Steps”
+## Yes/No Questions — “Next Steps”
 
-1\. What can I put into practice today?
-2\. **Support** — What support is available to me?
+1. Do I have the information I need?
+2. Is there a decision I can make today?
 ```
 
-Plain numbered questions, bold position labels with questions on the same or following lines, fully bold questions, and escaped numbering such as `1\.` or `1\)` are supported. If a pasted spread cannot be read, check that each numbered position has a question, or clear it for an open draw. The total draw must fit the cards remaining in the deck.
+This example draws two cards and gives you two questions to answer with **Yes**, **No**, or **Other**. You can change your answers while the reading is active. Arcana ignores pasted card results and previous answers.
 
-## Decks and galleries
+Plain questions, fully bold questions, and escaped numbering such as `1\.` or `1\)` also work. If the preview looks wrong, check that each position contains a question and that the tarot positions fit the remaining deck.
 
-Select **Explore deck images** to browse the Crystal Geometry deck by Major Arcana or suit. Toggle motion, upright/reversed orientation, and front/back views; select a card to enlarge it. Close the enlarged view with its close button or **Escape**, then use **Return to the table** to resume.
+### Explore the Spread Library
+
+The 12 presets cover Traditional, Relationships, Investigative, Guidance & Decisions, and Spiritual & Energetic spreads. Each includes suggested uses, a layout preview, and editable questions. Your selection and edits survive reloads.
+
+For larger layouts such as the Celtic Cross, scroll horizontally on narrow screens or use the numbered position buttons below the layout to inspect each question and result.
+
+## Shuffle, draw, and copy
+
+1. **Shuffle the deck** randomizes the order and orientation of the remaining cards.
+2. Press **Hold to shuffle** to cycle cards from the top to the bottom. Release to set the deck. Keyboard users can hold and release **Space** or **Enter**. Select **Shuffle again** to repeat. With one card left, the deck is already set.
+3. Select **Draw cards** to reveal one card per tarot position. Only this step consumes cards. Answer any manual questions alongside the results.
+4. Use **Copy reading** for the questions, card names, reversed labels, and manual answers in order. Unanswered questions appear as **Unanswered**. Preset exports also include the spread title, category, and position labels. For an open draw, you get a numbered card list.
+5. Choose **Prepare another reading** to continue with the remaining cards. **Reset the Deck** restores all 78 cards. From the results screen, it also clears the current reading and returns you to setup.
+
+**Copy statistics** gives you a separate text summary to paste into ChatGPT. Neither copy action includes the card meaning guides. If clipboard access fails, Arcana opens a dialog for manual copying.
+
+## Reading statistics
+
+Expand **Reading statistics** above the cards after a draw. Colored icons identify each row, and bars show the percentages. Manual answers are excluded. A reading with only manual questions has no statistics panel.
+
+| Category | What Arcana counts | Percentage based on |
+| --- | --- | --- |
+| Orientation | Upright and reversed cards | All cards drawn |
+| Arcana | Major and Minor Arcana | All cards drawn |
+| Suits | Wands (amber), Cups (cyan), Swords (silver), Pentacles (emerald) | Minor Arcana drawn |
+| Court | Pages, Knights, Queens, and Kings combined | All cards drawn |
+
+For example, if a 10-card reading has six Minor Arcana and three of those are Cups, Cups account for **50%** of the suits. If all cards are Major Arcana, suit counts are zero and suit percentages are omitted.
+
+### Compare related readings
+
+**Retain statistics across readings** is off by default. When enabled in setup, Arcana counts subsequent draws together and includes two additional results in the panel and copied statistics.
+
+- **Returning cards** lists cards in the current draw that appeared in earlier readings, with their total appearances including this draw. Upright and reversed appearances count as the same card.
+- **Most frequent** lists every card tied for the highest session count, even if it was absent from the current draw. If no cards have repeated, Arcana reports the tie.
+
+Drawn cards stay out of the deck until you reset it. To look for repeats, **reset the deck between readings and leave retention checked**. Reloading the page or resetting the deck preserves the counts. Unchecking the box clears them immediately and leaves the deck and setup unchanged.
+
+## Deck gallery
+
+Select **Crystal Geometry** (labeled **Explore deck images** for screen readers) to browse by Major Arcana or suit. Toggle motion, orientation, or front/back views. Select a card to enlarge it, press **Escape** to close it, and choose **Return to the table** to resume.
 
 ## Privacy and offline use
 
-The remaining cards, spread, and current reading are stored in this browser's IndexedDB. Older saves from versions with alternate decks are restored with Crystal Geometry artwork while preserving card order and progress. There is no reading history, server persistence, or cross-device sync. Clearing the site's browser data removes this saved state.
+Arcana saves the deck, current spread, reading, manual answers, and retention preference in this browser's IndexedDB. With retention enabled, it also saves a reading count and per-card totals. It keeps no archive of past questions or readings. There are no accounts, analytics, server-side reading storage, or automatic transfers to ChatGPT.
 
-Load the app online first so the browser can cache its assets; install the PWA where supported for standalone use. Once cached, the table can work offline while its host is unavailable. When an update is ready, Arcana offers an **Update** button.
+Saved state belongs to the browser profile and site address. Local development and GitHub Pages have separate saves. Restarting Vite preserves the deck. Clearing site data removes the save.
 
-## Checks
+Load Arcana online once and let the service worker cache the app and deck artwork. You can then use the table offline and install it as a standalone app where supported. Select **Update** when a new version is available.
+
+## Run locally
+
+Use Node.js 22.12 or newer and npm.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open the URL printed by Vite (usually `http://localhost:5173`). The development server includes the PWA service worker. Stop it with **Ctrl+C**.
+
+### Test and build
 
 ```sh
 npm test
 npm run build
+npm run preview
 ```
 
-The Vite dev server serves the PWA directly. IndexedDB belongs to the browser installation, so restarting the dev server does not reset the deck.
+The build type-checks TypeScript and writes the production site to `dist/`. Open the preview URL under `/arcana/`.
 
-## GitHub Pages deployment
+### Customize the table
 
-The production site is served at [mikenightengale.github.io/arcana](https://mikenightengale.github.io/arcana/). Pushes to `main` run the GitHub Actions Pages deployment workflow, which tests and builds the app before deploying; set the repository's Pages publishing source to **GitHub Actions**. The production build uses the `/arcana/` base path and includes a fallback for direct gallery links. Readings and deck state remain local in browser IndexedDB. For local development, run `npm run dev`. GitHub Pages allows one site per repository, so a separate live preview requires a separate Pages site.
+- [Spread definitions](src/tarot/spreads.ts) contain preset metadata, questions, meanings, and layout coordinates for 112 × 180 cards. Stable position IDs keep results aligned when draw and display order differ. [SpreadLayout](src/tarot/SpreadLayout.tsx) renders previews and results.
+- [Reading statistics](src/tarot/statistics.ts) calculates the distributions, session counts, and statistics export. [Reading formatter](src/tarot/formatter.ts) handles the separate reading export.
+- [Deck manifest](public/decks/cathedral/deck.json) defines card identities and visual metadata. [Meaning guides](src/tarot/meanings.ts) are maintained separately.
 
-### Yes/no and mixed readings
+### Deploy to GitHub Pages
 
-In **Your Reading**, choose **Tarot spread** or **Yes / No questions** to set the default for unheaded questions.
+Set the repository's Pages source to **GitHub Actions**. Pushes to `main` trigger the [Pages workflow](.github/workflows/deploy-pages.yml), which installs dependencies, runs tests, builds, and deploys the site.
 
-Paste a numbered list under `## Yes/No Questions — “Title”` to answer each question with Yes, No, or Other. Combine those sections with `## Tarot Spread — “Title”` sections in any order. Only tarot questions draw cards; a yes/no-only reading goes straight to answer selection. Headings are detected automatically, including plain or bold headings such as `Part 2 — Yes/No Questions` and descriptive titles ending in `— Yes/No Investigation`. Lists made entirely of binary questions (such as “Was…?” or “Does…?”) also go straight to Yes / No / Other answer selection without shuffling or drawing cards. Explicit `Tarot Spread` headings always draw cards, and mixed or other unheaded questions retain the tarot workflow. Pasted card results and previous yes/no answers are ignored; select fresh answers for the new reading. Selected answers show a green checkmark for Yes, a red X for No, or a yellow exclamation mark for Other.
-
-Answers save automatically on this device and can be changed later. **Copy reading** includes section titles, questions, tarot results, and selected answers in order; unanswered yes/no questions are labeled Unanswered.
-
-
-### Spread Library
-
-Choose **Spread Library** at the table to browse twelve built-in spreads in Traditional, Relationships, Investigative, Guidance & Decisions, and Spiritual & Energetic categories. Each preset explains when to use it. Select a preset to preview its arrangement, inspect numbered positions, and edit their questions. **Begin this spread** enters the usual hold-to-shuffle flow; only **Draw cards** consumes cards.
-
-The Celtic Cross includes an overlapping horizontal crossing card and four-card staff. Larger layouts scroll horizontally on narrow screens; the position buttons below the table provide an accessible alternative for inspecting every question and result. The selected preset and edited questions survive reloads, including before drawing. Exports include the title, category, position labels, questions, and upright/reversed results in position order. Custom Markdown and mixed Tarot/Yes-No readings use **Your Reading**, alongside open draws with no questions.
-
-Preset configuration lives in `src/tarot/spreads.ts`; adding a preset requires data for its metadata, questions, meanings, and X/Y coordinates. Coordinates use pixels on a scrollable canvas with 112×180 cards; optional rotations and layers control overlaps. Stable position IDs link results to positions independently of drawing and display order. `createPresetSpread` copies configuration into the active reading, so future preset edits do not rewrite a reading already in progress. `SpreadLayout` handles both previews and drawn readings using the existing card renderer. Thematic spreads are labeled **Arcana preset**. There are no new dependencies, storage services, or reading history.
+[Vite configuration](vite.config.ts) sets the production base path and PWA scope to `/arcana/` and creates a `404.html` fallback for direct gallery links. If you self-host at a different path, change `pagesBase` before building.
