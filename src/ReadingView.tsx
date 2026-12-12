@@ -1,64 +1,37 @@
-import { Fragment, useLayoutEffect, useRef, type CSSProperties } from 'react'
+import { Fragment, memo, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { readingEntries } from './tarot/mapping'
 import { SpreadLayout } from './tarot/SpreadLayout'
 import { CrystalCard } from './tarot/CrystalCard'
 import { getCardMeaning } from './tarot/meanings'
 import type { ReadingPosition, TarotSpread, YesNoAnswer, YesNoAnswers } from './types/tarot'
 
+// Keep the fixed-size frame in the layout while deferring detailed SVGs.
+const ReadingArt = memo(function ReadingArt({ card }: { card: ReadingPosition['card'] }) {
+  const frame = useRef<HTMLDivElement>(null)
+  const [ready, setReady] = useState(() => typeof IntersectionObserver === 'undefined')
+  useEffect(() => {
+    if (ready || !frame.current) return
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) setReady(true)
+    }, { rootMargin: '400px' })
+    observer.observe(frame.current)
+    return () => observer.disconnect()
+  }, [ready])
+
+  return <div className="card-art-wrap" ref={frame}>
+    {ready && <CrystalCard className="card-art" card={card} reversed={card.orientation === 'reversed'} reveal />}
+  </div>
+})
+
 export function ReadingView({ reading, spread, onCopy, onNew, onReset, answers = {}, onAnswer }: {
   answers?: YesNoAnswers; onAnswer?: (index: number, answer: YesNoAnswer) => void
   reading: ReadingPosition[]; spread: TarotSpread | null; onCopy: () => void; onNew: () => void; onReset?: () => void
 }) {
-  const gridRef = useRef<HTMLDivElement>(null)
-
-  useLayoutEffect(() => {
-    const grid = gridRef.current
-    if (!grid) return
-    let copies: HTMLElement[] = []
-
-    const alignPositionRows = () => {
-      const cards = Array.from(grid.querySelectorAll<HTMLElement>('.reading-card'))
-      const rows = new Map<number, HTMLElement[]>()
-      copies = cards.map((card) => card.querySelector<HTMLElement>('.card-copy')).filter((copy): copy is HTMLElement => copy !== null)
-      copies.forEach((copy) => { copy.style.minHeight = '' })
-
-      cards.forEach((card) => {
-        const copy = card.querySelector<HTMLElement>('.card-copy')
-        if (!copy) return
-        const row = rows.get(card.offsetTop) ?? []
-        row.push(copy)
-        rows.set(card.offsetTop, row)
-      })
-
-      rows.forEach((row) => {
-        const height = Math.max(...row.map((copy) => copy.getBoundingClientRect().height))
-        row.forEach((copy) => { copy.style.minHeight = `${height}px` })
-      })
-    }
-
-    let frame = 0
-    let active = true
-    const scheduleAlignment = () => {
-      if (!active) return
-      window.cancelAnimationFrame(frame)
-      frame = window.requestAnimationFrame(alignPositionRows)
-    }
-    alignPositionRows()
-    window.addEventListener('resize', scheduleAlignment)
-    document.fonts?.ready.then(scheduleAlignment)
-    return () => {
-      active = false
-      window.cancelAnimationFrame(frame)
-      window.removeEventListener('resize', scheduleAlignment)
-      copies.forEach((copy) => { copy.style.minHeight = '' })
-    }
-  }, [reading])
-
   return <section className="reading-view" aria-labelledby="screen-title">
     <div className="eyebrow"><span /> YOUR QUESTIONS AT THE TABLE <span /></div>
     <h1 id="screen-title">Your <em>reading</em></h1>
     <p className="intro">{spread?.title ? `A quiet moment with “${spread.title}”` : 'A quiet moment with your questions.'}</p>
-    {spread?.presetId ? <SpreadLayout spread={spread} reading={reading} /> : <div className="reading-grid" ref={gridRef}>
+    {spread?.presetId ? <SpreadLayout spread={spread} reading={reading} /> : <div className="reading-grid">
       {readingEntries(reading, spread).map(({ position, card, index }, order, entries) => <Fragment key={index}>
         {position?.sectionTitle && (order === 0 || entries[order - 1].position?.sectionTitle !== position.sectionTitle) && <h2 className="reading-section-title">{position.sectionTitle}</h2>}
         {position?.type === 'yes-no' ? <fieldset className="question-entry yes-no-question">
@@ -78,7 +51,7 @@ export function ReadingView({ reading, spread, onCopy, onNew, onReset, answers =
           '--cascade-delay-mobile': `${Math.min(index * 16, 160)}ms`,
         } as CSSProperties}
       >
-        <div className="card-art-wrap"><CrystalCard className="card-art" card={card} reversed={card.orientation === 'reversed'} reveal animations showLabels={false} /></div>
+        <ReadingArt card={card} />
         <div className="card-copy"><span className="position-index">{String(position?.number ?? index + 1).padStart(2, '0')}</span><div className="position-text">{position?.title && <h2>{position.title}</h2>}{position?.question && <p>{position.question}</p>}</div></div>
         <div className="card-label"><strong className="card-name">{card.name}</strong>{card.orientation === 'reversed' && <span className="card-orientation">Reversed</span>}</div>
         <p className="card-meaning">{getCardMeaning(card.id, card.orientation) ?? 'A meaning guide is not available for this card.'}</p>

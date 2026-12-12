@@ -31,6 +31,7 @@ function App() {
   const activePointer = useRef<number | null>(null)
   const activeKey = useRef<string | null>(null)
   const dealing = useRef(false)
+  const copyDialog = useRef<HTMLDialogElement>(null)
   const toastId = useRef(0)
   const notify = useCallback((variant: ToastVariant, message: string) => {
     setToast({ id: ++toastId.current, variant, message })
@@ -67,7 +68,6 @@ function App() {
       const hydrate = <T extends { id: string; orientation: 'upright' | 'reversed' }>(card: T) => ({ ...card, ...(canonicalCards.get(card.id) ?? {}), orientation: card.orientation })
       const migrated = saved ? {
         ...saved,
-        drawCount: saved.stage === 'setup' && !saved.spread && !saved.sourceText.trim() && ![10, 20, 40, 60].includes(saved.drawCount) ? 20 : saved.drawCount,
         deckId: 'cathedral',
         deck: { ...saved.deck, cards: saved.deck.cards.map(hydrate) },
         reading: saved.reading?.map((entry) => ({ ...entry, card: hydrate(entry.card) })) ?? null,
@@ -161,10 +161,10 @@ function App() {
     setToast(null)
   }
 
-  function onQuestionTypeChange(questionType: 'tarot' | 'yes-no') {
+  function onQuestionTypeChange(questionType?: 'tarot' | 'yes-no') {
     const current = stateRef.current
     if (!current || current.questionType === questionType) return
-    const spread = current.sourceText.trim() ? parseSpread(current.sourceText, questionType, false) : null
+    const spread = current.sourceText.trim() ? parseSpread(current.sourceText, questionType ?? 'tarot', questionType == null) : null
     const next = { ...current, questionType, spread, drawCount: spread ? spread.positions.filter((position) => position.type !== 'yes-no').length : current.drawCount }
     stateRef.current = next
     setState(next)
@@ -206,7 +206,6 @@ function App() {
     setState(next)
     shuffleMotion.current += 1
     if (shuffleMotion.current % 3 === 0 && typeof navigator.vibrate === 'function') navigator.vibrate(8)
-    void saveState(next).catch(() => notify('error', 'Your latest changes could not be saved in this browser.'))
     if (remainingCards(next.deck) > 1) {
       shuffleTimer.current = setTimeout(applyShuffleStep, 300 + Math.floor(Math.random() * 61))
     } else {
@@ -294,6 +293,7 @@ function App() {
       }
       // Save the immutable draw before starting its visual presentation.
       await saveState(nextState)
+      if (stateRef.current !== current) return
       setToast(null)
       stateRef.current = nextState
       setState(nextState)
@@ -306,13 +306,13 @@ function App() {
 
   function newReading() {
     if (!state) return
-    update({ stage: 'setup', preparationMode: 'custom', questionType: 'tarot', shuffleStatus: undefined, spread: null, reading: null, yesNoAnswers: {}, sourceText: '', drawCount: 20 })
+    update({ stage: 'setup', preparationMode: 'custom', questionType: undefined, shuffleStatus: undefined, spread: null, reading: null, yesNoAnswers: {}, sourceText: '', drawCount: 20 })
   }
 
   function resetDeck() {
     if (!state || !manifest) return
     releaseShuffle()
-    update({ deck: createReadyDeck(manifest.cards), stage: 'setup', preparationMode: 'custom', questionType: 'tarot', shuffleStatus: undefined, spread: null, reading: null, yesNoAnswers: {}, drawCount: 20, sourceText: '' })
+    update({ deck: createReadyDeck(manifest.cards), stage: 'setup', preparationMode: 'custom', questionType: undefined, shuffleStatus: undefined, spread: null, reading: null, yesNoAnswers: {}, drawCount: 20, sourceText: '' })
   }
 
   async function copyReading() {
@@ -321,6 +321,8 @@ function App() {
       await navigator.clipboard.writeText(formatReading(state.reading, state.spread, state.yesNoAnswers))
       notify('success', 'Reading copied to clipboard.')
     } catch {
+      copyDialog.current?.showModal?.()
+      copyDialog.current?.querySelector('textarea')?.select()
       notify('error', 'Clipboard access was unavailable. Select and copy the reading text instead.')
     }
   }
@@ -338,8 +340,6 @@ function App() {
 
   return (
     <div className="app-shell">
-      <div className="ambient ambient-one" aria-hidden="true" />
-      <div className="ambient ambient-two" aria-hidden="true" />
       <header className="topbar">
         <a className="brand" href="#top" aria-label="Arcana home">
           <img className="brand-logo" src={assetPath('icons/arcana.svg')} alt="" />
@@ -360,27 +360,30 @@ function App() {
 
       <main id="top" className={`main-content stage-${state.stage}`}>
         {state.stage === 'setup' && <section className="setup-view" aria-label="Reading setup">
-          <div className="eyebrow"><span /> A PRIVATE TABLE FOR YOUR QUESTIONS <span /></div>
-
+          <div className="cover">
+            <img src={assetPath('icons/table.svg')} width="500" height="360" alt="" />
+            <h1>New <em>reading</em></h1>
+            <a href={galleryPath()} aria-label="Explore deck images">Crystal Geometry <span aria-hidden="true">↗</span></a>
+          </div>
+          <div className="console">
           <div className="preparation-modes" role="group" aria-label="Choose a spread">
-            {([['custom', 'Your Reading'], ['library', 'Spread Library']] as const).map(([mode, label]) => <button type="button" key={mode} aria-pressed={(state.preparationMode === 'library' ? 'library' : 'custom') === mode} onClick={() => { if ((state.preparationMode === 'library' ? 'library' : 'custom') !== mode) update({ preparationMode: mode, questionType: 'tarot', spread: null, sourceText: '', drawCount: 20 }) }}>{label}</button>)}
+            {([['custom', 'Your Reading'], ['library', 'Spread Library']] as const).map(([mode, label]) => <button type="button" key={mode} aria-pressed={(state.preparationMode === 'library' ? 'library' : 'custom') === mode} onClick={() => { if ((state.preparationMode === 'library' ? 'library' : 'custom') !== mode) update({ preparationMode: mode, questionType: undefined, spread: null, sourceText: '', drawCount: 20 }) }}>{label}</button>)}
           </div>
           {state.preparationMode === 'library' && <SpreadLibrary spread={state.spread} onSelect={spread => update({ spread, sourceText: '', drawCount: spread.positions.length })} onBegin={beginShuffle} cardBackUrl={cardBackUrl} />}
-          <a className="crystal-gallery-link" href={galleryPath()}>Explore deck images</a>
-          <div className={`setup-grid ${state.preparationMode === 'library' ? 'library-deck-grid' : ''}`}>
-            {state.preparationMode !== 'library' &&
-            <section className="spread-panel panel">
-              <fieldset className="question-mode">
-                <legend>Question type</legend>
-                <label><input type="radio" name="question-mode" value="tarot" checked={(state.questionType ?? 'tarot') === 'tarot'} onChange={() => onQuestionTypeChange('tarot')} /><span>Tarot spread</span></label>
-                <label><input type="radio" name="question-mode" value="yes-no" checked={state.questionType === 'yes-no'} onChange={() => onQuestionTypeChange('yes-no')} /><span>Yes / No questions</span></label>
-              </fieldset>
+          {state.preparationMode !== 'library' && <>
               <div className="spread-heading">
-                <label className="panel-label" htmlFor="spread-input"><span className="label-mark">✦</span> {state.questionType === 'yes-no' ? 'Your Yes / No questions' : 'Your spread'} <small>OPTIONAL</small></label>
+                <label htmlFor="spread-input">Your spread <small>Optional</small></label>
                 {state.sourceText.length > 0 && <button type="button" className="text-button clear-spread" onClick={() => { onSpreadChange(''); document.getElementById('spread-input')?.focus() }}>Clear</button>}
               </div>
-              <p className="field-hint">Paste numbered or bulleted questions. Unheaded questions use the selected type; Tarot Spread and Yes / No headings are detected automatically. Leave empty for an open draw.</p>
-              <textarea id="spread-input" value={state.sourceText} onChange={(event) => onSpreadChange(event.target.value)} placeholder={state.questionType === 'yes-no' ? '1. Is this the right time?\n2. Will this plan work?' : '## Tarot Spread — “Current Direction”\n\n1. **Current Energy**\n   What is the dominant energy surrounding this situation?\n\n2. **Hidden Influence**\n   What influence is operating beneath the surface?'} spellCheck={false} />
+              <textarea id="spread-input" value={state.sourceText} onChange={(event) => onSpreadChange(event.target.value)} placeholder="Paste numbered or bulleted questions from ChatGPT here…" spellCheck={false} />
+              <div className="type-row">
+                <label htmlFor="mode">Question type</label>
+                <select id="mode" value={state.questionType ?? 'auto'} onChange={event => onQuestionTypeChange(event.target.value === 'auto' ? undefined : event.target.value as 'tarot' | 'yes-no')}>
+                  <option value="auto">Auto-detect</option>
+                  <option value="tarot">Tarot</option>
+                  <option value="yes-no">Yes / No</option>
+                </select>
+              </div>
               {state.sourceText.trim() && <div className={`parse-status ${parsed ? 'valid' : 'invalid'}`} role="status">
                 <span aria-hidden="true">{parsed ? '✓' : '!'}</span>
                 {parsed ? `${parsed.positions.length} ${parsed.positions.length === 1 ? 'question' : 'questions'} detected` : 'No numbered or bulleted questions detected yet'}
@@ -392,26 +395,27 @@ function App() {
                   <strong>{position.title || `Position ${position.number}`}</strong><span>{position.type === 'yes-no' && <small className="question-type-badge">Yes / No / Other · </small>}{position.question}</span>
                 </li>)}</ol>}
               </div>}
-            </section>}
-
-          </div>
-
-          <div className="draw-settings">
-            <div className="draw-summary"><span className="summary-icon">✧</span><span><strong>{parsed ? `${count} card${count === 1 ? '' : 's'} will be drawn` : 'Cards to draw'}</strong><small>{parsed?.presetId ? 'One card for each position in your selected spread' : parsed ? 'One card per tarot question; answer yes/no questions yourself' : 'Choose how many cards to bring to the table'}</small></span></div>
-            {!parsed && <label className="draw-preset">
-              <span className="visually-hidden">Cards to draw</span>
-              <select aria-label="Cards to draw" value={[10, 20, 40, 60].includes(count) ? count : 20} onChange={(event) => update({ drawCount: Number(event.target.value) })}>
-                {[10, 20, 40, 60].map((preset) => <option key={preset} value={preset}>{preset}</option>)}
-              </select>
-            </label>}
+          </>}
+          <div className="counts">
+            {parsed ? <strong>{count} card{count === 1 ? '' : 's'} will be drawn</strong> : state.preparationMode !== 'library' && <>
+              <label htmlFor="quantity">Cards to draw</label>
+              <p>Leave the spread empty for a blank draw.</p>
+              <div className="choices">
+                {[10, 20, 40, 60].map(n => <button key={n} aria-pressed={count === n} onClick={() => update({ drawCount: n })}>{n}</button>)}
+                <select id="quantity" value={count} onChange={event => update({ drawCount: Number(event.target.value) })}>
+                  {Array.from({ length: 78 }, (_, i) => <option key={i} value={i+1}>{i+1}</option>)}
+                </select>
+              </div>
+            </>}
           </div>
           <div className="setup-actions">
             <button className="primary-button shuffle-start-button" onClick={beginShuffle} disabled={state.preparationMode === 'library' && (!state.spread?.presetId || state.spread.positions.some(p => !p.question.trim()))}>
               <span>{parsed && count === 0 ? 'Answer questions' : 'Shuffle the deck'}</span><svg className="shuffle-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M2 6h2.5c2 0 3.2.9 4.3 2.5l6.4 9c1.1 1.6 2.4 2.5 4.3 2.5H22"/><path d="m18 14 4 4-4 4"/><path d="M2 18h2.5c2 0 3.2-.9 4.3-2.5l6.4-9C16.3 4.9 17.6 4 19.5 4H22"/><path d="m18 2 4 4-4 4"/></svg>
             </button>
-            {remaining < 78 && <button className="text-button reset-setup" onClick={resetDeck}>Reset the Deck</button>}
+            {remaining < 78 && <button className="text-button reset-setup" onClick={() => update({ deck: createReadyDeck(manifest.cards) })}>Reset the Deck</button>}
           </div>
           <p className="privacy-note"><span aria-hidden="true">◈</span> Your cards and readings stay on this device.</p>
+          </div>
         </section>}
 
         {state.stage === 'shuffling' && <section className="shuffle-view" aria-labelledby="screen-title">
@@ -465,6 +469,10 @@ function App() {
 
         {state.stage === 'reading' && state.reading && <ReadingView reading={state.reading} spread={state.spread} answers={state.yesNoAnswers} onAnswer={(index: number, answer: YesNoAnswer) => update({ yesNoAnswers: { ...stateRef.current?.yesNoAnswers, [index]: answer } })} onCopy={copyReading} onNew={newReading} onReset={remaining < 78 ? resetDeck : undefined} />}
       </main>
+      {state.reading && <dialog ref={copyDialog} aria-label="Copy manually">
+        <textarea readOnly aria-label="Reading text" value={formatReading(state.reading, state.spread, state.yesNoAnswers)} onFocus={event => event.target.select()} />
+        <button className="secondary-button" onClick={() => copyDialog.current?.close()}>Close</button>
+      </dialog>}
       {toast && <NotificationToast key={toast.id} toast={toast} onDismiss={dismissToast} />}
       {updateReady && <div className="update-toast" role="status"><span>A new version of Arcana is available.</span><button onClick={() => updateServiceWorker(true)}>Update</button><button className="dismiss" aria-label="Dismiss update notice" onClick={() => setUpdateReady(false)}>×</button></div>}
     </div>

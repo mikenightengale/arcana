@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 360" fill="none" stroke="#e9c790" stroke-width=".85">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#17132c"/><stop offset=".6" stop-color="#563769"/><stop offset=".84" stop-color="#dd927c"/><stop offset="1" stop-color="#211630"/></linearGradient>
+ <linearGradient id="gold" x2=".6" y2="1"><stop stop-color="#fff6ca"/><stop offset="1" stop-color="#edaa68"/></linearGradient>
+ <path id="spark" fill="url(#gold)" stroke="none" d="M0-12Q1-1 8 0Q1 1 0 12Q-1 1-8 0Q-1-1 0-12"/>
+ <g id="r"><path d="M0-42V-78M4-43L6-62M8-43L13-68M12-41L16-56"/><circle cy="-83" r="1"/></g>
+ <g id="q"><use href="#r"/><use href="#r" transform="rotate(22.5)"/><use href="#r" transform="rotate(45)"/><use href="#r" transform="rotate(67.5)"/></g>
+ <g id="halo" stroke-width=".65"><circle r="39"/><circle r="55" stroke-dasharray="1 3"/><use href="#q"/><use href="#q" transform="rotate(90)"/><use href="#q" transform="rotate(180)"/><use href="#q" transform="rotate(270)"/></g>
+ <g id="frame">
+ <rect x="-91" y="-126" width="182" height="288" rx="11" fill="#100c1d" stroke="#090612" stroke-width="5"/>
+ <rect x="-91" y="-126" width="182" height="288" rx="11"/>
+ <rect x="-85" y="-120" width="170" height="276" rx="7" fill="url(#sky)"/>
+ <path d="M-80 124V-87Q-54-89-54-115H54Q54-89 80-87V124Z"/>
+ <use href="#spark" x="-70" y="-104"/><use href="#spark" x="70" y="-104"/>
+ <circle r="73" stroke-dasharray="1 4"/><use href="#halo"/>
+ <path fill="#513153" d="M-85 99V56L-48 80-12 54 5 71 43 36 85 77V108Z"/>
+ <path fill="#30203f" d="M-85 100V72L-55 48 8 103 58 72 85 85V122Z"/>
+ <path d="M-81 88L-55 48-64 79-51 62-32 82M9 93L43 36 33 72 46 49 62 71"/>
+ <path fill="#191228" d="M-85 91Q-50 75 0 100Q50 74 85 91V150Q85 156 79 156H-79Q-85 156-85 150Z"/>
+ <path d="M-85 98Q-40 82 10 108T85 107M-85 105Q-40 89 10 115T85 114M-85 112Q-40 96 10 122M-85 122H85" opacity=".62"/>
+ <use href="#spark" transform="translate(-65 -53) scale(.5)"/><use href="#spark" transform="translate(64 -60) scale(.8)"/>
+ <use href="#spark" transform="translate(43 -84) scale(.4)"/><use href="#spark" transform="translate(-34 -78) scale(.4)"/>
+ </g>
+</defs>
+<circle cx="250" cy="182" r="174" opacity=".38"/><circle cx="250" cy="182" r="168" stroke-dasharray="1 5"/>
+<use href="#spark" x="55" y="61"/><use href="#spark" x="451" y="74"/><use href="#spark" x="22" y="244"/><use href="#spark" x="473" y="264"/>
+<g text-anchor="middle" font-family="Georgia,serif" letter-spacing="3" font-size="12">
+<g transform="translate(141 177) rotate(-18)"><use href="#frame"/><circle r="33" fill="url(#gold)"/><text y="-96" fill="#ffe1ab">XIX</text><text y="143" fill="#ffe1ab">THE SUN</text></g>
+<g transform="translate(359 177) rotate(18)"><use href="#frame"/><use href="#spark" transform="rotate(45) scale(2.6)"/><use href="#spark" transform="scale(4 3)"/><text y="-96" fill="#ffe1ab">XVII</text><text y="143" fill="#ffe1ab">THE STAR</text></g>
+<g transform="translate(250 144)"><use href="#frame"/><path d="M4-34A35 35 0 1 0 34 8A29 29 0 0 1 4-34" fill="url(#gold)"/><use href="#spark" x="15" y="-13"/><text y="-96" fill="#ffe1ab">XVIII</text><text y="143" fill="#ffe1ab">THE MOON</text></g>
+</g></svg>
