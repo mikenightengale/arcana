@@ -18,7 +18,7 @@ const normalizeTitle = (value: string) => {
 }
 const isSubheading = (value: string) => clean(value).split(/\s+/).every((word) => /^(?:[\p{Lu}][\p{L}\p{N}'’/-]*|and|or|the|a|an|of|for|to|in|on|with)$/u.test(word.replace(/[,;:]$/, '')))
 const cardNames = new Set(manifest.cards.map((card) => card.name.toLowerCase()))
-const isPreviousResult = (value: string) => /^(?:yes|no|other|unanswered)$/i.test(clean(value)) || cardNames.has(clean(value).replace(/\s*[—–-]\s*reversed$/i, '').toLowerCase())
+const isPreviousResult = (value: string) => /^(?:yes|no|uncertain|refused|other|unanswered|custom: .*)$/i.test(clean(value)) || cardNames.has(clean(value).replace(/\s*[—–-]\s*reversed$/i, '').toLowerCase())
 const isYesNoQuestion = (question: string) => /^(?:am|are|can|could|did|do|does|had|has|have|is|may|might|must|shall|should|was|were|will|would)\b/i.test(question.trim()) && question.trim().endsWith('?')
 // Accept escaped Markdown punctuation, slash separators, and stray slashes
 // after the separator without changing slashes inside the question itself.

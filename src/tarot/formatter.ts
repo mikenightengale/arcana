@@ -14,7 +14,8 @@ export function formatReading(reading: ReadingPosition[], spread: TarotSpread | 
       section = { title, lines: [] }
       sections.push(section)
     }
-    const result = position?.type === 'yes-no' ? (answers[index] ?? 'Unanswered')
+    const answer = answers[index]
+    const result = position?.type === 'yes-no' ? (typeof answer === 'object' ? `Custom: ${answer.custom}` : answer ?? 'Unanswered')
       : card ? `${card.name}${card.orientation === 'reversed' ? ' — Reversed' : ''}` : 'Undrawn'
     section.lines.push(`${position?.number ?? index + 1}. ${position?.question ?? ''}\n${result}`)
   }

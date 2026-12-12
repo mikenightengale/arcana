@@ -42,7 +42,7 @@ export interface DeckState {
 }
 
 export type QuestionType = 'tarot' | 'yes-no'
-export type YesNoAnswer = 'Yes' | 'No' | 'Other'
+export type YesNoAnswer = 'Yes' | 'No' | 'Uncertain' | 'Refused' | 'Other' | { custom: string }
 export type YesNoAnswers = Record<number, YesNoAnswer>
 
 export interface PositionLayout { x: number; y: number; rotation?: number; layer?: number }

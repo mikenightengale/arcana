@@ -20,7 +20,7 @@ function App() {
   const [manifests, setManifests] = useState<DeckManifest[]>([])
   const [error, setError] = useState('')
   const [toast, setToast] = useState<ToastMessage | null>(null)
-  const [showPreview, setShowPreview] = useState(true)
+  const [showPreview, setShowPreview] = useState(false)
   const [showShuffleHelp, setShowShuffleHelp] = useState(false)
   const [updateReady, setUpdateReady] = useState(false)
   const stateRef = useRef<AppState | null>(null)
@@ -397,7 +397,7 @@ function App() {
                 <button className="text-button preview-toggle" onClick={() => setShowPreview((value) => !value)} aria-expanded={showPreview}>Spread preview <span>{showPreview ? '−' : '+'}</span></button>
                 {showPreview && <ol className="spread-preview">{parsed.positions.map((position, index) => <li key={`${position.sectionTitle ?? parsed.title ?? 'spread'}-${position.number}-${index}`}>
                   {position.sectionTitle && (index === 0 || parsed.positions[index - 1]?.sectionTitle !== position.sectionTitle) && <h3>{position.sectionTitle}</h3>}
-                  <strong>{position.title || `Position ${position.number}`}</strong><span>{position.type === 'yes-no' && <small className="question-type-badge">Yes / No / Other · </small>}{position.question}</span>
+                  <strong>{position.title || `Position ${position.number}`}</strong><span>{position.type === 'yes-no' && <small className="question-type-badge">Yes / No · </small>}{position.question}</span>
                 </li>)}</ol>}
               </div>}
           </>}

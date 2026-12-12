@@ -156,3 +156,19 @@ textarea:focus { border-color: rgba(173,145,244,.55); box-shadow: 0 0 0 3px rgba
 
 .draw-preset select { min-width: 100px; min-height: 44px; padding: 10px 14px; border: 1px solid var(--lavender); border-radius: 6px; background: var(--bg, #18141d); color: var(--ivory); font: inherit; cursor: pointer; }
 .draw-preset select:focus-visible { outline: 2px solid var(--lavender-bright); outline-offset: 3px; }
+
+.answer-tools { order: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 18px; margin-bottom: 20px; font-size: 14px; color: var(--ivory); }
+.answer-tools small { flex-basis: 100%; color: var(--lavender); line-height: 1.6; }
+.answer-tools progress, .answer-tools input { accent-color: var(--lavender-bright); }
+.answer-tools progress { height: 10px; }
+.answer-tools progress.complete { accent-color: #60ce88; }
+.yes-no-question:focus { outline: none; }
+.answer-tools:focus { outline: none; }
+.answer-uncertain { --answer-color: #ffe16b; --answer-background: #413518; }
+.answer-refused { --answer-color: #ff7676; --answer-background: #49191f; }
+.answer-options .answer-box { flex: 1 1 120px; }
+.answer-options .answer-box > span { padding: 12px 4px; font-size: 14px; }
+.written-answer { display: flex; gap: 10px; margin-top: 12px; }
+.written-answer input { flex: 1; min-width: 0; background: #0d0b11; color: var(--ivory); border: 1px solid #6b587b; border-radius: 6px; padding: 10px; font-size: 16px; }
+.written-answer .secondary-button { width: auto; min-width: 0; padding: 10px 16px; }
+.answer-status { overflow-wrap: anywhere; }

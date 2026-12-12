@@ -1,5 +1,6 @@
+import { ManualQuestion } from './components/ManualQuestion'
 import type { readingStatistics } from './tarot/statistics'
-import { Fragment, memo, useEffect, useRef, useState, type CSSProperties } from 'react'
+import { Fragment, memo, useLayoutEffect, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { assetPath } from './paths'
 import { readingEntries } from './tarot/mapping'
 import { SpreadLayout } from './tarot/SpreadLayout'
@@ -72,6 +73,28 @@ export function ReadingView({ reading, spread, statistics, onCopyStatistics, onC
   reading: ReadingPosition[]; spread: TarotSpread | null; onCopy: () => void; onNew: () => void; onReset?: () => void
 }) {
   const Art = useMobileArt() ? MobileArt : ReadingArt
+  const [onlyPending, setOnlyPending] = useState(false)
+  const [editingOther, setEditingOther] = useState<number>()
+  const entries = readingEntries(reading, spread)
+  const questions = entries.filter(entry => entry.position?.type === 'yes-no')
+  const pending = questions.filter(({ index }) => !answers[index]).map(({ index }) => index)
+  const answered = questions.length - pending.length
+  const visible = onlyPending ? questions.filter(({ index }) => !answers[index] || index === editingOther) : entries
+  useLayoutEffect(() => {
+    if (editingOther !== undefined) document.getElementById(`custom-${editingOther}`)?.focus()
+  }, [editingOther])
+
+  const focusNext = useRef<number | 'complete' | undefined>(answered || !reading.length ? pending[0] : undefined)
+
+  useLayoutEffect(() => {
+    const target = focusNext.current
+    if (target === undefined) return
+    focusNext.current = undefined
+    const element = document.getElementById(target === 'complete' ? 'answer-progress' : `question-${target}`)
+    element?.focus({ preventScroll: true })
+    element?.scrollIntoView?.({ block: 'nearest' })
+  })
+
   return <section className="reading-view" aria-labelledby="screen-title">
     <div className="eyebrow"><span /> YOUR QUESTIONS AT THE TABLE <span /></div>
     <h1 id="screen-title">Your <em>reading</em></h1>
@@ -105,19 +128,30 @@ export function ReadingView({ reading, spread, statistics, onCopyStatistics, onC
       </div>}
       <button className="secondary-button" onClick={() => onCopyStatistics?.(statistics.text)}>Copy statistics</button>
     </details>}
+    {questions.length > 0 && <div className="answer-tools" id="answer-progress" tabIndex={-1}>
+      <strong aria-live="polite">{answered} of {questions.length} answered</strong>
+      <progress className={answered === questions.length ? "complete" : undefined} aria-label="Questions answered" max={questions.length} value={answered} />
+      <label><input type="checkbox" checked={onlyPending} onChange={event => {
+        if (event.target.checked) focusNext.current = pending[0]
+        setEditingOther(undefined)
+        setOnlyPending(event.target.checked)
+      }} /> Unanswered only</label>
+      {pending.length > 0 && <button type="button" className="text-button" onClick={() => document.getElementById(`question-${pending[0]}`)?.focus()}>
+        {answered ? 'Resume investigation' : 'First question'}
+      </button>}
+      {onlyPending && !visible.length && <small>All answered. Turn off the filter to review.</small>}
+    </div>}
     {spread?.presetId ? <SpreadLayout spread={spread} reading={reading} /> : <div className="reading-grid">
-      {readingEntries(reading, spread).map(({ position, card, index }, order, entries) => <Fragment key={index}>
+      {visible.map(({ position, card, index }, order, entries) => <Fragment key={index}>
         {position?.sectionTitle && (order === 0 || entries[order - 1].position?.sectionTitle !== position.sectionTitle) && <h2 className="reading-section-title">{position.sectionTitle}</h2>}
-        {position?.type === 'yes-no' ? <fieldset className="question-entry yes-no-question">
-          <legend>{position.number}. {position.title && `${position.title}: `}{position.question}</legend>
-          <div className="answer-options">
-            {(['Yes', 'No', 'Other'] as const).map((answer) => <label className={`answer-box answer-${answer.toLowerCase()}`} key={answer}>
-              <input type="radio" name={`answer-${index}`} value={answer} checked={answers[index] === answer} onChange={() => onAnswer?.(index, answer)} />
-              <span><i className="answer-icon" aria-hidden="true">{answer === 'Yes' ? '✓' : answer === 'No' ? '✕' : '!'}</i>{answer}</span>
-            </label>)}
-          </div>
-          <p className="answer-status" role="status">{answers[index] ? `Saved: ${answers[index]}` : 'Choose an answer'}</p>
-        </fieldset> : card && <article
+        {position?.type === 'yes-no' ? <ManualQuestion position={position} index={index}
+          answer={answers[index]} save={(answer, editing) => {
+            setEditingOther(editing ? index : undefined)
+            onAnswer?.(index, answer)
+            if (editing) return
+            const remaining = pending.filter(i => i !== index)
+            focusNext.current = remaining.find(i => i > index) ?? remaining[0] ?? 'complete'
+          }} /> : card && <article
         className="reading-card"
         key={`${index}-${card.id}`}
         style={{
