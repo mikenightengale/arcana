@@ -125,6 +125,7 @@ dialog textarea { height: 52vh; }
 .stat-track, .stat-track i { display: block; height: .35rem; border-radius: 1rem; background: var(--bg-elevated); }
 .stat-track i { background: var(--lavender); }
 .reading-stats button { margin-bottom: 1rem; }
+.stats-grid + button { margin-top: 1rem; }
 .session-control { display: flex; align-items: center; justify-content: center; gap: .5rem; cursor: pointer; accent-color: var(--lavender); order: 6; margin-top: 1rem; text-align: center; color: var(--text-muted); font-size: .9rem; }
 
 .stats-note {
