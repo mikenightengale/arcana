@@ -1,9 +1,38 @@
 import { Fragment, memo, useEffect, useRef, useState, type CSSProperties } from 'react'
+import { assetPath } from './paths'
 import { readingEntries } from './tarot/mapping'
 import { SpreadLayout } from './tarot/SpreadLayout'
 import { CrystalCard } from './tarot/CrystalCard'
 import { getCardMeaning } from './tarot/meanings'
 import type { ReadingPosition, TarotSpread, YesNoAnswer, YesNoAnswers } from './types/tarot'
+
+// Native lazy decoding avoids constructing SVG scenes during mobile scrolling.
+const mobileQuery = '(max-width: 820px), (pointer: coarse)'
+
+function useMobileArt() {
+  const [mobile, setMobile] = useState(() => window.matchMedia?.(mobileQuery).matches ?? false)
+  useEffect(() => {
+    const media = window.matchMedia?.(mobileQuery)
+    if (!media) return
+    const sync = () => setMobile(media.matches)
+    sync()
+    media.addEventListener('change', sync)
+    return () => media.removeEventListener('change', sync)
+  }, [])
+  return mobile
+}
+
+function MobileArt({ card }: { card: ReadingPosition['card'] }) {
+  const [failed, setFailed] = useState(false)
+  const reversed = card.orientation === 'reversed'
+  return <div className="card-art-wrap">
+    {failed ? <CrystalCard card={card} reversed={reversed} animations={false} /> :
+      <img className={reversed ? 'card-art reversed' : 'card-art'}
+        src={assetPath(`decks/cathedral/mobile/${card.id}.webp`)}
+        alt={reversed ? `${card.name}, reversed` : card.name}
+        loading="lazy" decoding="async" onError={() => setFailed(true)} />}
+  </div>
+}
 
 // Keep the fixed-size frame in the layout while deferring detailed SVGs.
 const ReadingArt = memo(function ReadingArt({ card }: { card: ReadingPosition['card'] }) {
@@ -27,6 +56,7 @@ export function ReadingView({ reading, spread, onCopy, onNew, onReset, answers =
   answers?: YesNoAnswers; onAnswer?: (index: number, answer: YesNoAnswer) => void
   reading: ReadingPosition[]; spread: TarotSpread | null; onCopy: () => void; onNew: () => void; onReset?: () => void
 }) {
+  const Art = useMobileArt() ? MobileArt : ReadingArt
   return <section className="reading-view" aria-labelledby="screen-title">
     <div className="eyebrow"><span /> YOUR QUESTIONS AT THE TABLE <span /></div>
     <h1 id="screen-title">Your <em>reading</em></h1>
@@ -51,7 +81,7 @@ export function ReadingView({ reading, spread, onCopy, onNew, onReset, answers =
           '--cascade-delay-mobile': `${Math.min(index * 16, 160)}ms`,
         } as CSSProperties}
       >
-        <ReadingArt card={card} />
+        <Art card={card} />
         <div className="card-copy"><span className="position-index">{String(position?.number ?? index + 1).padStart(2, '0')}</span><div className="position-text">{position?.title && <h2>{position.title}</h2>}{position?.question && <p>{position.question}</p>}</div></div>
         <div className="card-label"><strong className="card-name">{card.name}</strong>{card.orientation === 'reversed' && <span className="card-orientation">Reversed</span>}</div>
         <p className="card-meaning">{getCardMeaning(card.id, card.orientation) ?? 'A meaning guide is not available for this card.'}</p>

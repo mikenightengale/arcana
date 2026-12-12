@@ -96,3 +96,9 @@ dialog textarea { height: 52vh; }
   }
   .reading-grid .yes-no-question { grid-row: span 4; }
 }
+
+@media (max-width: 820px), (pointer: coarse) {
+  .reading-grid .reading-card { animation: none; }
+  .reading-grid .card-art-wrap { box-shadow: none; }
+  .reading-grid img.card-art { object-fit: contain; background: #080d20; transition: none; }
+}
