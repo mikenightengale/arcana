@@ -1,3 +1,4 @@
+import type { readingStatistics } from './tarot/statistics'
 import { Fragment, memo, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { assetPath } from './paths'
 import { readingEntries } from './tarot/mapping'
@@ -52,7 +53,21 @@ const ReadingArt = memo(function ReadingArt({ card }: { card: ReadingPosition['c
   </div>
 })
 
-export function ReadingView({ reading, spread, onCopy, onNew, onReset, answers = {}, onAnswer }: {
+const statIcons = {
+  Upright: ['emerald', 'M12 21V3m-7 7 7-7 7 7'],
+  Reversed: ['flame', 'M12 3v18m-7-7 7 7 7-7'],
+  Major: ['lavender', 'M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5Z'],
+  Minor: ['ice', 'M8 3h12v15H8zM4 7v15h12'],
+  Wands: ['amber', 'M4 21 17 8m-5 5V7m-4 10h6M16 9q-1-6 5-6 0 6-5 6Z'],
+  Cups: ['cyan', 'M4 4h16q-1 11-8 11T4 4ZM12 15v6m-5 0h10M5 8h14'],
+  Swords: ['silver', 'M8 13 18 3l4-1-1 4-10 10M5 11l8 8m-4-4-6 6m-1-2 3 3'],
+  Pentacles: ['emerald', 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM12 5l4 13-11-8h14L8 18Z'],
+  'Court cards': ['amber', 'M3 6l5 5 4-8 4 8 5-5-2 11H5ZM6 21h12'],
+}
+
+export function ReadingView({ reading, spread, statistics, onCopyStatistics, onCopy, onNew, onReset, answers = {}, onAnswer }: {
+  statistics?: ReturnType<typeof readingStatistics>
+  onCopyStatistics?: (text: string) => void
   answers?: YesNoAnswers; onAnswer?: (index: number, answer: YesNoAnswer) => void
   reading: ReadingPosition[]; spread: TarotSpread | null; onCopy: () => void; onNew: () => void; onReset?: () => void
 }) {
@@ -61,6 +76,35 @@ export function ReadingView({ reading, spread, onCopy, onNew, onReset, answers =
     <div className="eyebrow"><span /> YOUR QUESTIONS AT THE TABLE <span /></div>
     <h1 id="screen-title">Your <em>reading</em></h1>
     <p className="intro">{spread?.title ? `A quiet moment with “${spread.title}”` : 'A quiet moment with your questions.'}</p>
+    {statistics && <details className="reading-stats">
+      <summary>Reading statistics</summary>
+      <div className="stats-grid">
+        {statistics.groups.map(({ title, rows }) => <div key={title}>
+          <h2>{title}</h2>
+          {rows.map(({ label, count, percent }) => <div className="stat-row" key={label}>
+            <span className="stat-label">
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                stroke={`var(--cg-${statIcons[label][0]})`} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <path d={statIcons[label][1]} />
+              </svg>
+              {label}
+            </span>
+            <span className="stat-track" aria-hidden="true"><i style={{ width: `${percent ?? 0}%` }} /></span>
+            <span>{count}{percent !== null && ` · ${percent}%`}</span>
+          </div>)}
+        </div>)}
+      </div>
+      {statistics.heading && <h2>{statistics.heading}</h2>}
+      {statistics.sessionLines.map(line => <p key={line}>{line}</p>)}
+      {statistics.heading && <div className="stats-note" role="note">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+          <circle cx="10" cy="10" r="8" />
+          <path d="M10 9v5M10 6v.2" />
+        </svg>
+        <span>Deck resets keep these counts. Uncheck <strong>Retain statistics across readings</strong> in setup to clear them.</span>
+      </div>}
+      <button className="secondary-button" onClick={() => onCopyStatistics?.(statistics.text)}>Copy statistics</button>
+    </details>}
     {spread?.presetId ? <SpreadLayout spread={spread} reading={reading} /> : <div className="reading-grid">
       {readingEntries(reading, spread).map(({ position, card, index }, order, entries) => <Fragment key={index}>
         {position?.sectionTitle && (order === 0 || entries[order - 1].position?.sectionTitle !== position.sectionTitle) && <h2 className="reading-section-title">{position.sectionTitle}</h2>}

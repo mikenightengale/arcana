@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import { NotificationToast, type ToastMessage, type ToastVariant } from './NotificationToast'
 import { loadState, saveState } from './persistence/db'
+import { recordReading, readingStatistics } from './tarot/statistics'
 import { formatReading } from './tarot/formatter'
 import { mapReading } from './tarot/mapping'
 import { DeckGallery } from './tarot/DeckGallery'
@@ -68,6 +69,7 @@ function App() {
       const hydrate = <T extends { id: string; orientation: 'upright' | 'reversed' }>(card: T) => ({ ...card, ...(canonicalCards.get(card.id) ?? {}), orientation: card.orientation })
       const migrated = saved ? {
         ...saved,
+        session: saved.retainStatistics ? saved.session : undefined,
         deckId: 'cathedral',
         deck: { ...saved.deck, cards: saved.deck.cards.map(hydrate) },
         reading: saved.reading?.map((entry) => ({ ...entry, card: hydrate(entry.card) })) ?? null,
@@ -284,6 +286,7 @@ function App() {
       const reading = mapReading(result.cards, parsed ?? current.spread)
       const nextState: AppState = {
         ...current,
+        session: current.retainStatistics ? recordReading(current.session, reading) : undefined,
         deck: result.deck,
         spread: parsed ?? current.spread,
         reading,
@@ -315,14 +318,16 @@ function App() {
     update({ deck: createReadyDeck(manifest.cards), stage: 'setup', preparationMode: 'custom', questionType: undefined, shuffleStatus: undefined, spread: null, reading: null, yesNoAnswers: {}, drawCount: 20, sourceText: '' })
   }
 
-  async function copyReading() {
+  async function copyText(text: string, label: string) {
     if (!state?.reading) return
     try {
-      await navigator.clipboard.writeText(formatReading(state.reading, state.spread, state.yesNoAnswers))
-      notify('success', 'Reading copied to clipboard.')
+      await navigator.clipboard.writeText(text)
+      notify('success', `${label} copied to clipboard.`)
     } catch {
+      const area = copyDialog.current?.querySelector('textarea')
+      if (area) area.value = text
       copyDialog.current?.showModal?.()
-      copyDialog.current?.querySelector('textarea')?.select()
+      area?.select()
       notify('error', 'Clipboard access was unavailable. Select and copy the reading text instead.')
     }
   }
@@ -414,6 +419,11 @@ function App() {
             </button>
             {remaining < 78 && <button className="text-button reset-setup" onClick={() => update({ deck: createReadyDeck(manifest.cards) })}>Reset the Deck</button>}
           </div>
+          <label className="session-control">
+            <input type="checkbox" checked={state.retainStatistics ?? false}
+              onChange={event => update({ retainStatistics: event.target.checked, session: undefined })} />
+            Retain statistics across readings
+          </label>
           <p className="privacy-note"><span aria-hidden="true">◈</span> Your cards and readings stay on this device.</p>
           </div>
         </section>}
@@ -467,10 +477,12 @@ function App() {
           <button className="text-button return-button" onClick={() => { releaseShuffle(); update({ stage: 'setup', shuffleStatus: undefined }) }}>Return to preparation</button>
         </section>}
 
-        {state.stage === 'reading' && state.reading && <ReadingView reading={state.reading} spread={state.spread} answers={state.yesNoAnswers} onAnswer={(index: number, answer: YesNoAnswer) => update({ yesNoAnswers: { ...stateRef.current?.yesNoAnswers, [index]: answer } })} onCopy={copyReading} onNew={newReading} onReset={remaining < 78 ? resetDeck : undefined} />}
+        {state.stage === 'reading' && state.reading && <ReadingView reading={state.reading} spread={state.spread} answers={state.yesNoAnswers} onAnswer={(index: number, answer: YesNoAnswer) => update({ yesNoAnswers: { ...stateRef.current?.yesNoAnswers, [index]: answer } })} onCopy={() => copyText(formatReading(state.reading!, state.spread, state.yesNoAnswers), 'Reading')}
+          statistics={state.reading.length ? readingStatistics(state.reading, state.session, new Map(manifest.cards.map(card => [card.id, card.name]))) : undefined}
+          onCopyStatistics={text => copyText(text, 'Statistics')} onNew={newReading} onReset={remaining < 78 ? resetDeck : undefined} />}
       </main>
       {state.reading && <dialog ref={copyDialog} aria-label="Copy manually">
-        <textarea readOnly aria-label="Reading text" value={formatReading(state.reading, state.spread, state.yesNoAnswers)} onFocus={event => event.target.select()} />
+        <textarea readOnly aria-label="Reading text" onFocus={event => event.target.select()} />
         <button className="secondary-button" onClick={() => copyDialog.current?.close()}>Close</button>
       </dialog>}
       {toast && <NotificationToast key={toast.id} toast={toast} onDismiss={dismissToast} />}

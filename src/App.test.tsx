@@ -71,6 +71,40 @@ describe('reading copy notifications', () => {
     expect(await screen.findByText('New beginnings, openness, and a willingness to explore.')).toBeInTheDocument()
   })
 
+  it('defaults to independent readings and saves the checkbox preference', async () => {
+    mocks.loadState.mockResolvedValue({ ...state, stage: 'setup', reading: null })
+    render(<App />)
+    const toggle = await screen.findByRole('checkbox', { name: 'Retain statistics across readings' })
+    expect(toggle).not.toBeChecked()
+    fireEvent.click(toggle)
+    expect(mocks.saveState).toHaveBeenLastCalledWith(expect.objectContaining({ retainStatistics: true }))
+  })
+
+  it('clears retained counts when disabled without changing the deck', async () => {
+    mocks.loadState.mockResolvedValue({ ...state, stage: 'setup', reading: null, retainStatistics: true,
+      session: { readings: 1, counts: { 'the-fool': 1 } } })
+    render(<App />)
+    const toggle = await screen.findByRole('checkbox', { name: 'Retain statistics across readings' })
+    expect(toggle).toBeChecked()
+    fireEvent.click(toggle)
+    expect(mocks.saveState).toHaveBeenLastCalledWith(expect.objectContaining({
+      retainStatistics: false, session: undefined, deck: state.deck,
+    }))
+  })
+
+  it('copies only descriptive statistics without recounting a restored reading', async () => {
+    mocks.loadState.mockResolvedValue({ ...state, retainStatistics: true, session: { readings: 2, counts: { 'the-fool': 2 } } })
+    render(<App />)
+    fireEvent.click(await screen.findByText('Reading statistics'))
+    fireEvent.click(screen.getByRole('button', { name: 'Copy statistics' }))
+    const text = mocks.writeText.mock.calls[0][0]
+    expect(text).toContain('Reversed: 1 (100%)')
+    expect(text).toContain('Session · 2 readings')
+    expect(text).toContain('Most frequent (×2)')
+    expect(text).not.toContain(position.question)
+    expect(text).not.toContain('Pause before a leap')
+  })
+
   it('allows repeated copies and reports each success', async () => {
     render(<App />)
     const copyButton = await screen.findByRole('button', { name: 'Copy reading' })

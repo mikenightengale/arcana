@@ -76,7 +76,11 @@ export interface ReadingPosition {
   card: RuntimeCard
 }
 
+export interface ReadingSession { readings: number; counts: Record<string, number> }
+
 export interface AppState {
+  retainStatistics?: boolean
+  session?: ReadingSession
   preparationMode?: 'free' | 'custom' | 'library'
   stage: Stage
   /** Legacy saved deck ID; current versions normalize every save to Cathedral. */
