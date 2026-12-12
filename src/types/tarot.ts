@@ -62,6 +62,8 @@ export interface TarotPosition {
 }
 
 export interface TarotSpread {
+  /** Additional explicit boundaries when headings or numbers alone are ambiguous. */
+  spreadStarts?: number[]
   presetId?: string
   category?: string
   description?: string

@@ -6,7 +6,7 @@ import { recordReading, readingStatistics } from './tarot/statistics'
 import { formatReading } from './tarot/formatter'
 import { mapReading } from './tarot/mapping'
 import { DeckGallery } from './tarot/DeckGallery'
-import { parseSpread } from './tarot/parser'
+import { parseSpread, reviewNumbering } from './tarot/parser'
 import { createReadyDeck, cycleTopCardToBottom, drawCards, remainingCards, shuffleDeck } from './tarot/shuffle'
 import type { AppState, DeckManifest, YesNoAnswer } from './types/tarot'
 import { SpreadLibrary } from './tarot/SpreadLibrary'
@@ -69,6 +69,9 @@ function App() {
       const hydrate = <T extends { id: string; orientation: 'upright' | 'reversed' }>(card: T) => ({ ...card, ...(canonicalCards.get(card.id) ?? {}), orientation: card.orientation })
       const migrated = saved ? {
         ...saved,
+        spread: saved.spread ?? (saved.sourceText
+          ? parseSpread(saved.sourceText, saved.questionType ?? 'tarot', saved.questionType == null)
+          : null),
         session: saved.retainStatistics ? saved.session : undefined,
         deckId: 'cathedral',
         deck: { ...saved.deck, cards: saved.deck.cards.map(hydrate) },
@@ -139,7 +142,8 @@ function App() {
     }
   }, [showShuffleHelp, state?.stage])
 
-  const parsed = useMemo(() => state?.spread?.presetId ? state.spread : state?.sourceText.trim() ? parseSpread(state.sourceText, state.questionType ?? 'tarot', state.questionType == null) : null, [state?.sourceText, state?.spread, state?.questionType])
+  const parsed = state?.spread
+  const review = useMemo(() => parsed && !parsed.presetId ? reviewNumbering(parsed) : null, [parsed])
   const count = parsed ? parsed.positions.filter((position) => position.type !== 'yes-no').length : (state?.drawCount ?? 20)
   const remaining = state ? remainingCards(state.deck) : 78
   const deckStatus = remaining <= 13 ? 'critical' : remaining <= 26 ? 'low' : 'normal'
@@ -157,20 +161,40 @@ function App() {
     const current = stateRef.current
     if (!current) return
     const spread = sourceText.trim() ? parseSpread(sourceText, current.questionType ?? 'tarot', current.questionType == null) : null
-    const next = { ...current, sourceText, spread, preparationMode: 'custom' as const, drawCount: spread ? spread.positions.filter((position) => position.type !== 'yes-no').length : 20 }
-    stateRef.current = next
-    setState(next)
-    setToast(null)
+    update({ sourceText, spread, preparationMode: 'custom', drawCount: spread ? spread.positions.filter(position => position.type !== 'yes-no').length : 20 })
   }
 
   function onQuestionTypeChange(questionType?: 'tarot' | 'yes-no') {
     const current = stateRef.current
     if (!current || current.questionType === questionType) return
-    const spread = current.sourceText.trim() ? parseSpread(current.sourceText, questionType ?? 'tarot', questionType == null) : null
-    const next = { ...current, questionType, spread, drawCount: spread ? spread.positions.filter((position) => position.type !== 'yes-no').length : current.drawCount }
-    stateRef.current = next
-    setState(next)
-    setToast(null)
+    const spread = parseSpread(current.sourceText, questionType ?? 'tarot', questionType == null)
+    // Changing mode must keep any edits made in the review.
+    spread?.positions.forEach((position, index) => {
+      position.question = current.spread?.positions[index]?.question ?? position.question
+    })
+    update({ questionType, spread, drawCount: spread ? spread.positions.filter(position => position.type !== 'yes-no').length : current.drawCount })
+  }
+
+  function convertToInvestigation() {
+    if (!parsed) return
+    if (parsed.presetId) {
+      const lines = parsed.positions.map(p => `${p.number}. **${p.title}**: ${p.question.replace(/\s*\n\s*/g, ' ')}`)
+      const sourceText = [`# ${parsed.title}`, ...lines].join('\n')
+      const spread = {
+        title: parsed.title,
+        positions: parsed.positions.map(({ number, title, question }) => ({ number, title, question, type: 'yes-no' as const })),
+      }
+      update({ preparationMode: 'custom', sourceText, spread, questionType: 'yes-no', drawCount: 0 })
+    } else {
+      onQuestionTypeChange('yes-no')
+    }
+    setShowPreview(true)
+  }
+
+  function editQuestion(index: number, question: string) {
+    if (!parsed) return
+    const positions = parsed.positions.map((position, i) => i === index ? { ...position, question } : position)
+    update({ spread: { ...parsed, positions } })
   }
 
   function beginShuffle() {
@@ -180,7 +204,7 @@ function App() {
       notify('warning', 'We couldn’t find numbered or bulleted questions. Check the spread format or clear it to draw without a spread.')
       return
     }
-    if (parsed?.presetId && parsed.positions.some(p => !p.question.trim())) {
+    if (parsed?.positions.some(p => !p.question.trim())) {
       notify('warning', 'Enter a question for every position before beginning.')
       return
     }
@@ -393,14 +417,23 @@ function App() {
                 <span aria-hidden="true">{parsed ? '✓' : '!'}</span>
                 {parsed ? `${parsed.positions.length} ${parsed.positions.length === 1 ? 'question' : 'questions'} detected` : 'No numbered or bulleted questions detected yet'}
               </div>}
+              {review && <div className="import-summary" role="status">
+                {review.count > 1 && <div>{review.count} spreads detected · All included</div>}
+                {review.warnings.map(message => <div className="number-warning" key={message}>{message}</div>)}
+              </div>}
               {parsed && <div className="preview-wrap">
-                <button className="text-button preview-toggle" onClick={() => setShowPreview((value) => !value)} aria-expanded={showPreview}>Spread preview <span>{showPreview ? '−' : '+'}</span></button>
-                {showPreview && <ol className="spread-preview">{parsed.positions.map((position, index) => <li key={`${position.sectionTitle ?? parsed.title ?? 'spread'}-${position.number}-${index}`}>
+                <button className="text-button preview-toggle" onClick={() => setShowPreview((value) => !value)} aria-expanded={showPreview}>Spread preview · Edit questions <span>{showPreview ? '−' : '+'}</span></button>
+                {showPreview && <>
+                <p className="edit-hint">{state.questionType === 'yes-no' && 'Reword open questions for a Yes/No answer. '}Changing the original paste resets edits.</p>
+                {parsed.title && <h3>{parsed.title}</h3>}
+                <ol className="spread-preview">{parsed.positions.map((position, index) => <li key={`${position.sectionTitle ?? parsed.title ?? 'spread'}-${position.number}-${index}`}>
                   {position.sectionTitle && (index === 0 || parsed.positions[index - 1]?.sectionTitle !== position.sectionTitle) && <h3>{position.sectionTitle}</h3>}
-                  <strong>{position.title || `Position ${position.number}`}</strong><span>{position.type === 'yes-no' && <small className="question-type-badge">Yes / No · </small>}{position.question}</span>
-                </li>)}</ol>}
+                  <label htmlFor={`question-${index}`}><strong>{position.number}. {position.title || 'Question'}</strong> {position.type === 'yes-no' && <small className="question-type-badge">Yes / No</small>}</label>
+                  <textarea id={`question-${index}`} rows={2} required value={position.question} onChange={event => editQuestion(index, event.target.value)} />
+                </li>)}</ol></>}
               </div>}
           </>}
+          {parsed && count > 0 && <button type="button" className="text-button convert-mode" onClick={convertToInvestigation}>Convert to Yes/No investigation</button>}
           <div className="counts">
             {parsed ? <strong>{count} card{count === 1 ? '' : 's'} will be drawn</strong> : state.preparationMode !== 'library' && <>
               <label htmlFor="quantity">Cards to draw</label>

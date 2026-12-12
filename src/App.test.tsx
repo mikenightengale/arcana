@@ -269,6 +269,24 @@ describe('interactive shuffle', () => {
     await waitFor(() => expect(mocks.saveState.mock.calls.some(([saved]) => (saved as AppState).sourceText.includes('What is the right time?'))).toBe(true))
   })
 
+  it('persists edits and converts explicit tarot questions without drawing', async () => {
+    mocks.loadState.mockResolvedValue(setupState())
+    const first = render(<App />)
+    fireEvent.change(await screen.findByLabelText(/Your spread/), { target: { value: '# Tarot Spread — Plans\n1. What now?\n3. Will it work?' } })
+    expect(screen.getByText('Missing numbers: 2')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Spread preview/ }))
+    fireEvent.change(screen.getByLabelText('1. Question'), { target: { value: 'Should I start?' } })
+    fireEvent.click(screen.getByRole('button', { name: /Convert to Yes/ }))
+    const draft = mocks.saveState.mock.calls.at(-1)![0] as AppState
+    first.unmount()
+    mocks.loadState.mockResolvedValue(draft)
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Answer questions' }))
+    expect(screen.getByText('1. Should I start?')).toBeInTheDocument()
+    expect(screen.getByText('3. Will it work?')).toBeInTheDocument()
+    expect((mocks.saveState.mock.calls.at(-1)![0] as AppState).deck).toEqual(draft.deck)
+  })
+
   it('restores a custom blank draw after reload', async () => {
     mocks.loadState.mockResolvedValue(setupState())
     const first = render(<App />)
@@ -601,6 +619,17 @@ describe('reading depth presets', () => {
 
 describe('preset spread readings', () => {
   beforeEach(() => mocks.loadState.mockResolvedValue(null))
+
+  it('converts a personalized preset into an editable manual investigation', async () => {
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Spread Library' }))
+    fireEvent.click(screen.getByRole('button', { name: /Celtic Cross/ }))
+    fireEvent.change(screen.getByLabelText('Question for Present Situation'), { target: { value: 'Is my project ready?' } })
+    fireEvent.click(screen.getByRole('button', { name: /Convert to Yes/ }))
+    expect(screen.getByDisplayValue('Is my project ready?')).toBeInTheDocument()
+    expect(screen.getByText('0 cards will be drawn')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Answer questions' })).toBeEnabled()
+  })
 
   it('previews and edits without consuming cards, reloads the draft, draws through the existing shuffle, and restores the reading', async () => {
     const view = render(<App />)

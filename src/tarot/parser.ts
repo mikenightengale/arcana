@@ -1,7 +1,21 @@
 import manifest from '../../public/decks/cathedral/deck.json'
 import type { QuestionType, TarotPosition, TarotSpread } from '../types/tarot'
 
-const clean = (value: string) => value.trim().replace(/^\*\*(.*?)\*\*$/, '$1').replace(/^__(.*?)__$/, '$1').trim()
+const clean = (value: string) => value
+  .replace(/!?\[([^\]]+)\]\([^)]+\)/g, '$1')
+  .replace(/(\*\*|__|~~|`)(.+?)\1/g, '$2')
+  .replace(/(?<!\w)([*_])([^*_]+?)\1(?!\w)/g, '$2')
+  .replace(/\\([*_~`#\[\]])/g, '$1').trim()
+
+function prepareLine(raw: string) {
+  const line = raw.replace(/^\s*(?:>\s*)+/, '').trimEnd()
+  if (/^\s*(?:```|~~~|---+$|___+$|\*\*\*+$)/.test(line)) return ''
+  return line
+    .replace(/^(\s*)(?:\*\*|__)(\d+[.)/])(?:\*\*|__)/, '$1$2')
+    .replace(/^(\s*)(\*\*|__)(\d+[.)/]\s+.+)\2$/, '$1$3')
+    .replace(/^(\s*[-*+]\s+)\[[ xX]\]\s+/, '$1')
+}
+
 // Pasted documents often prefix section labels with a part number or emoji.
 const sectionLabel = (value: string) => clean(value).replace(/^[^\p{L}\p{N}]*/u, '').replace(/^(?:part|section)\s+(?:\d+|[ivx]+)\s*[—–:.)-]\s*/i, '')
 const headingType = (value: string): QuestionType | undefined => {
@@ -25,7 +39,7 @@ const isYesNoQuestion = (question: string) => /^(?:am|are|can|could|did|do|does|
 const numberedPattern = /^\s*(\d+)\s*\\*[.)/](?:\s*[\\/])*\s+(.+)$/
 
 export function parseSpread(input: string, defaultType: QuestionType = 'tarot', inferBinary = true): TarotSpread | null {
-  const lines = input.replace(/\r\n?/g, '\n').split('\n')
+  const lines = input.replace(/\r\n?/g, '\n').split('\n').map(prepareLine)
   const sections: { title?: string; positions: TarotPosition[]; explicitTarot: boolean }[] = []
   let type = defaultType
   let title: string | undefined
@@ -35,6 +49,8 @@ export function parseSpread(input: string, defaultType: QuestionType = 'tarot', 
   let followingTitle: string | undefined
   let parentTitle: string | undefined
   let explicitTarot = false
+  const spreadStarts: number[] = []
+  let positionCount = 0
 
   const finishCurrent = () => {
     if (!current) return
@@ -46,6 +62,7 @@ export function parseSpread(input: string, defaultType: QuestionType = 'tarot', 
     }
     if (type === 'yes-no') current.type = type
     positions.push(current)
+    positionCount++
     current = undefined
     if (followingTitle) {
       sections.push({ ...(title ? { title } : {}), positions, explicitTarot })
@@ -70,22 +87,28 @@ export function parseSpread(input: string, defaultType: QuestionType = 'tarot', 
     const heading = line.match(/^#{1,6}\s+(.+?)\s*#*$/)
     const numbered = line.match(numberedPattern)
     const bulleted = line.match(/^[*+\-•]\s+(.+)$/)
-    const headingText = heading?.[1] ?? line
-    if (current?.question && isPreviousResult(line)) continue
-    const nextLine = lines.slice(lineIndex + 1).find((value) => value.trim())?.trim() ?? ''
-    const isPlainHeading = !numbered && !bulleted && isSubheading(line)
+    const headingText = clean(heading?.[1] ?? line)
+    if (!heading && current?.question && isPreviousResult(line)) continue
+    let nextIndex = lineIndex + 1
+    while (nextIndex < lines.length && !lines[nextIndex].trim()) nextIndex++
+    const nextLine = lines[nextIndex]?.trim() ?? ''
+    const emphasized = /^(?:\*\*|__).+(?:\*\*|__)$/.test(line) && !clean(line).endsWith('?')
+    const isPlainHeading = !numbered && !bulleted && (isSubheading(line) || emphasized)
       && (numberedPattern.test(nextLine) || /^[*+\-•]\s+/.test(nextLine))
       && (rawLine === rawLine.trimStart())
-      && (lineIndex === 0 || !lines[lineIndex - 1].trim() || /^(?:\*\*|__)/.test(line))
-    const isExplicitSpreadHeading = !numbered && !bulleted && isSpreadTitle(headingText)
+      && (lineIndex === 0 || !lines[lineIndex - 1].trim() || emphasized || line === line.toUpperCase())
+    const isExplicitSpreadHeading = !numbered && !bulleted && (isSpreadTitle(headingText) || /^spread\s+\d+\b/i.test(clean(headingText)))
     // Preserve an investigation title when the first group has its own heading.
-    if (heading && title && !sections.length && !positions.length && !current && !isExplicitSpreadHeading) {
+    if ((heading || isPlainHeading) && title && !title.endsWith(':') && !sections.length && !positions.length && !current && !isExplicitSpreadHeading) {
       parentTitle ??= title
       title = normalizeTitle(headingText)
       continue
     }
     if (isExplicitSpreadHeading || isPlainHeading || (heading && (sections.length > 0 || positions.length > 0 || current || !title))) {
       finishSection()
+      if (isExplicitSpreadHeading && positionCount && spreadStarts.at(-1) !== positionCount) {
+        spreadStarts.push(positionCount)
+      }
       const declaredType = headingType(headingText)
       if (declaredType) explicitTarot = declaredType === 'tarot'
       type = declaredType ?? type
@@ -111,13 +134,15 @@ export function parseSpread(input: string, defaultType: QuestionType = 'tarot', 
       }
       const boldPosition = content.match(/^\*\*(.+?)\*\*\s*(?:[:—–-]\s*)?(.*)$/) || content.match(/^__(.+?)__\s*(?:[:—–-]\s*)?(.*)$/)
       const plainTitle = content.match(/^([^:—–?]+?)\s*[:—–]\s*(.+)$/)
-      if (boldPosition) {
+      if (boldPosition && (!boldPosition[2] || /^(?:\*\*.+?\*\*|__.+?__)\s*[:—–-]/.test(content)
+        || (!/^(?:what|how|why|when|where|which|who)$/i.test(boldPosition[1])
+          && /^(?:what|how|why|when|where|which|who|is|does|will|should|can)\b/i.test(boldPosition[2])))) {
         const label = clean(boldPosition[1])
         const question = clean(boldPosition[2])
         current = !question && label.endsWith('?')
           ? { number, question: label }
           : { number, title: label, question }
-        barePosition = false
+        barePosition = !question
       } else if (plainTitle && !content.endsWith('?')) {
         current = { number, title: clean(plainTitle[1]), question: clean(plainTitle[2]) }
         barePosition = false
@@ -147,10 +172,47 @@ export function parseSpread(input: string, defaultType: QuestionType = 'tarot', 
     && sections.every((section) => section.positions.every((position) => isYesNoQuestion(position.question)))
   const normalized = sections.flatMap((section) => section.positions.map((position) => ({
     ...position,
-    ...(inferredYesNo && !section.explicitTarot && !position.type ? { type: 'yes-no' as const } : {}),
+    ...(!inferBinary ? { type: defaultType }
+      : inferredYesNo && !section.explicitTarot && !position.type ? { type: 'yes-no' as const } : {}),
     ...((multiple || parentTitle) && section.title ? { sectionTitle: section.title } : {}),
     question: position.question.trim(),
   })))
   if (normalized.some((position) => !position.question)) return null
-  return { ...(parentTitle ? { title: parentTitle } : !multiple && sections[0].title ? { title: sections[0].title } : {}), positions: normalized }
+  // A restart under a new title is already visible in the positions.
+  const extraStarts = spreadStarts.filter(i => normalized[i] && (normalized[i].number !== 1 ||
+    normalized[i].sectionTitle === normalized[i - 1].sectionTitle))
+  return { ...(extraStarts.length ? { spreadStarts: extraStarts } : {}), ...(parentTitle ? { title: parentTitle } : !multiple && sections[0].title ? { title: sections[0].title } : {}), positions: normalized }
+}
+
+// A section can continue the previous sequence unless explicitly marked as a new spread.
+export function reviewNumbering({ positions, spreadStarts }: TarotSpread) {
+  const groups: TarotPosition[][] = []
+  const starts = new Set(spreadStarts)
+  for (const [index, position] of positions.entries()) {
+    const previous = groups.at(-1)?.at(-1)
+    if (!previous || starts.has(index) || (position.sectionTitle !== previous.sectionTitle && position.number === 1)) {
+      groups.push([])
+    }
+    groups.at(-1)!.push(position)
+  }
+  const warnings: string[] = []
+  groups.forEach((group, index) => {
+    const seen = new Set<number>()
+    const duplicates = new Set<number>()
+    const missing: string[] = []
+    for (const { number } of group) {
+      if (seen.has(number)) duplicates.add(number)
+      seen.add(number)
+    }
+    // Report ranges without allocating one element per missing question.
+    let next = 1
+    for (const number of [...seen].sort((a, b) => a - b)) {
+      if (number > next) missing.push(number === next + 1 ? String(next) : `${next}–${number - 1}`)
+      next = number + 1
+    }
+    const prefix = groups.length > 1 ? `Spread ${index + 1} · ` : ''
+    if (duplicates.size) warnings.push(prefix + 'Duplicate numbers: ' + [...duplicates].join(', '))
+    if (missing.length) warnings.push(prefix + 'Missing numbers: ' + missing.join(', '))
+  })
+  return { count: groups.length, warnings }
 }
