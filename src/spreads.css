@@ -13,7 +13,7 @@
 .spread-library { padding: clamp(1rem,3vw,2.5rem); margin: 2rem 0; text-align: left; }
 .spread-preset-select-label { display: none; }
 .spread-preset-select { width: 100%; min-height: 48px; padding: .7rem 2.5rem .7rem .9rem; border: 1px solid var(--border); border-radius: .35rem; color: var(--ivory); background: #17121a; font: inherit; }
-.spread-preset-select:focus-visible { outline: 2px solid var(--ice-blue); outline-offset: 3px; }
+.spread-preset-select:focus-visible { outline: 2px solid var(--lavender-bright); outline-offset: 3px; }
 .spread-library h2, .spread-position-detail h3 { font-family: var(--font-display); color: var(--ivory); }
 .spread-library-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,260px),1fr)); gap: 1rem; }
 .spread-choice { text-align: left; display: flex; flex-direction: column; gap: .65rem; padding: 1.4rem; color: var(--text-muted); background: linear-gradient(145deg,rgba(81,34,79,.25),var(--bg-panel)); border: 1px solid var(--border); border-radius: 1rem; font: inherit; cursor: pointer; transition: border-color .2s, background .2s; }
@@ -33,7 +33,7 @@
 .spread-position-detail { padding: 1.2rem; border: 1px solid var(--border); border-radius: 1rem; line-height: 1.6; background: var(--bg-panel); }
 .spread-position-detail label { display: block; color: var(--lavender-bright); }
 .spread-position-detail textarea { display: block; box-sizing: border-box; width: 100%; min-height: 6rem; margin-top: .6rem; padding: 1rem; border: 1px solid var(--border); border-radius: .5rem; background: var(--bg-deep); color: var(--ivory); font: inherit; resize: vertical; }
-.spread-layout button:focus-visible, .spread-library button:focus-visible, .preparation-modes button:focus-visible { outline: 2px solid var(--ice-blue); outline-offset: 4px; }
+.spread-layout button:focus-visible, .spread-library button:focus-visible, .preparation-modes button:focus-visible { outline: 2px solid var(--lavender-bright); outline-offset: 4px; }
 @media (prefers-reduced-motion: reduce) { .spread-choice { transition: none; } .spread-slot .card-reveal { animation: none; } }
 .setup-grid.library-deck-grid { grid-template-columns: minmax(0,1fr); }
 .preset-preview h2 { scroll-margin-top: 2rem; }

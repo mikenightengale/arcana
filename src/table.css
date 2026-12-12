@@ -11,7 +11,7 @@
 .topbar { height: 72px; background: #0f0c1777; }
 .brand strong { font-size: 18px; letter-spacing: .19em; }
 .steps, .step i { color: #a39aae; }
-.step.active, .step.active i, .deck-status { color: var(--gold); }
+.step.active, .step.active i, .deck-status-normal { color: var(--lavender-bright); }
 .deck-status span:last-child { font-size: 12px; }
 .stage-setup { display: grid; align-items: center; padding-block: 42px; }
 .setup-view {
@@ -41,7 +41,7 @@
   background: transparent; border: none; border-bottom: 2px solid transparent;
   border-radius: 0; padding: 0 0 14px; color: #b6acc6; font: 500 15px var(--font-ui);
 }
-.console .preparation-modes button[aria-pressed=true] { border-color: var(--gold); color: var(--gold); }
+.console .preparation-modes button[aria-pressed=true] { border-color: var(--lavender); color: var(--lavender-bright); }
 .console label, .counts strong { font: 500 16px var(--font-ui); }
 .spread-heading small { font: 12px var(--font-ui); color: #bbb0c7; margin-left: 6px; }
 .console textarea, dialog textarea {
@@ -52,7 +52,7 @@
 .type-row { display: flex; align-items: center; justify-content: space-between; }
 .console .type-row label, .counts p, .type-row select { color: #bfb5ce; font: 13px var(--font-ui); }
 .console select { color-scheme: dark; cursor: pointer; }
-.type-row select { border: none; background: #201b2c; color: #d6baff; padding-block: 8px; }
+.type-row select { border: none; background: #201b2c; color: var(--lavender-bright); padding-block: 8px; }
 .counts { margin-top: 22px; }
 .counts p { margin: 5px 0 14px; }
 .choices { display: grid; grid-template-columns: repeat(4,1fr) 1.35fr; gap: 8px; }
@@ -62,7 +62,6 @@
 }
 .choices button:is(:hover,[aria-pressed=true]) { border-color: #c6a3f3; color: #e4c9ff; background: #423052; }
 .console .setup-actions { margin: 26px 0 0; }
-.app-shell .primary-button { background: #f0cca0; color: #231532; border: none; border-radius: 10px; }
 .console .shuffle-start-button { width: 100%; min-width: 0; font: 600 16px var(--font-ui); letter-spacing: 0; text-transform: none; }
 .console .privacy-note { margin: 18px auto 0; text-align: center; color: #b2a8bf; font: 12px var(--font-ui); }
 .setup-view:has(.spread-library) { display: block; }

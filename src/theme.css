@@ -10,7 +10,11 @@
   --lavender: #ad91f4;
   --lavender-bright: #d0c0ff;
   --violet-muted: #725ba8;
-  --ice-blue: #91dff2;
+  --action-bg: #51396f;
+  --action-hover: #604482;
+  --action-pressed: #402b5b;
+  --action-border: #9473bc;
+  --action-text: #f7f1ff;
   --ivory: #eee9f7;
   --text-muted: #aaa2ac;
   --success: #70ba8a;
