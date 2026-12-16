@@ -55,6 +55,10 @@ export interface TarotPosition {
   displayOrder?: number
   type?: QuestionType
   number: number
+  /** Original alphanumeric label for a follow-up, such as 3a. */
+  numberLabel?: string
+  /** Zero-based parent position in the original spread order. */
+  condition?: { parentIndex: number; answer: 'Yes' | 'No' }
   title?: string
   question: string
   /** Section heading when the prompt contains multiple spreads. */

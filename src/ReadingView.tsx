@@ -73,13 +73,13 @@ export function ReadingView({ reading, spread, statistics, onCopyStatistics, onC
   reading: ReadingPosition[]; spread: TarotSpread | null; onCopy: () => void; onNew: () => void; onReset?: () => void
 }) {
   const Art = useMobileArt() ? MobileArt : ReadingArt
-  const [onlyPending, setOnlyPending] = useState(false)
+  const [onlyPending, setOnlyPending] = useState(true)
   const [editingOther, setEditingOther] = useState<number>()
-  const entries = readingEntries(reading, spread)
+  const entries = readingEntries(reading, spread, answers)
   const questions = entries.filter(entry => entry.position?.type === 'yes-no')
   const pending = questions.filter(({ index }) => !answers[index]).map(({ index }) => index)
   const answered = questions.length - pending.length
-  const visible = onlyPending ? questions.filter(({ index }) => !answers[index] || index === editingOther) : entries
+  const visible = onlyPending ? entries.filter(({ position, index }) => position?.type !== 'yes-no' || !answers[index] || index === editingOther) : entries
   useLayoutEffect(() => {
     if (editingOther !== undefined) document.getElementById(`custom-${editingOther}`)?.focus()
   }, [editingOther])
@@ -139,7 +139,7 @@ export function ReadingView({ reading, spread, statistics, onCopyStatistics, onC
       {pending.length > 0 && <button type="button" className="text-button" onClick={() => document.getElementById(`question-${pending[0]}`)?.focus()}>
         {answered ? 'Resume investigation' : 'First question'}
       </button>}
-      {onlyPending && !visible.length && <small>All answered. Turn off the filter to review.</small>}
+      {onlyPending && !pending.length && editingOther === undefined && <small>All answered. Turn off the filter to review.</small>}
     </div>}
     {spread?.presetId ? <SpreadLayout spread={spread} reading={reading} /> : <div className="reading-grid">
       {visible.map(({ position, card, index }, order, entries) => <Fragment key={index}>
@@ -149,7 +149,10 @@ export function ReadingView({ reading, spread, statistics, onCopyStatistics, onC
             setEditingOther(editing ? index : undefined)
             onAnswer?.(index, answer)
             if (editing) return
-            const remaining = pending.filter(i => i !== index)
+            const nextAnswers = { ...answers, [index]: answer }
+            const remaining = readingEntries(reading, spread, nextAnswers)
+              .filter(entry => entry.position?.type === 'yes-no' && !nextAnswers[entry.index])
+              .map(entry => entry.index)
             focusNext.current = remaining.find(i => i > index) ?? remaining[0] ?? 'complete'
           }} /> : card && <article
         className="reading-card"

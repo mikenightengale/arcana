@@ -15,7 +15,7 @@ export function ManualQuestion({ position, index, answer, save }: {
   const other = answer === 'Other' || typeof answer === 'object'
 
   return <fieldset className="question-entry yes-no-question" id={`question-${index}`} tabIndex={-1}>
-    <legend>{position.number}. {position.title && `${position.title}: `}{position.question}</legend>
+    <legend>{position.numberLabel ?? position.number}. {position.title && `${position.title}: `}{position.question}</legend>
     <div className="answer-options">
       {choices.map((value, i) => <label className={`answer-box answer-${value.toLowerCase()}`} key={value}>
         <input type="radio" name={`answer-${index}`} value={value} checked={value === 'Other' ? other : answer === value} onChange={() => save(value, value === 'Other')} />

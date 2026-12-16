@@ -428,7 +428,7 @@ function App() {
                 {parsed.title && <h3>{parsed.title}</h3>}
                 <ol className="spread-preview">{parsed.positions.map((position, index) => <li key={`${position.sectionTitle ?? parsed.title ?? 'spread'}-${position.number}-${index}`}>
                   {position.sectionTitle && (index === 0 || parsed.positions[index - 1]?.sectionTitle !== position.sectionTitle) && <h3>{position.sectionTitle}</h3>}
-                  <label htmlFor={`question-${index}`}><strong>{position.number}. {position.title || 'Question'}</strong> {position.type === 'yes-no' && <small className="question-type-badge">Yes / No</small>}</label>
+                  <label htmlFor={`question-${index}`}><strong>{position.numberLabel ?? position.number}. {position.title || 'Question'}</strong> {position.type === 'yes-no' && <small className="question-type-badge">Yes / No</small>}{position.condition && <small> If {position.condition.answer}</small>}</label>
                   <textarea id={`question-${index}`} rows={2} required value={position.question} onChange={event => editQuestion(index, event.target.value)} />
                 </li>)}</ol></>}
               </div>}

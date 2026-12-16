@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AppState, DeckCard, DeckManifest, RuntimeCard } from './types/tarot'
 import App from './App'
@@ -503,8 +503,9 @@ describe('manual yes/no readings', () => {
     expect(screen.getByText('0 of 3 answered')).toBeInTheDocument()
     fireEvent.click(screen.getAllByRole('radio', { name: 'Uncertain' })[1])
     expect(groups[2]).toHaveFocus()
+    expect(groups[1]).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Custom response')).not.toBeInTheDocument()
-    fireEvent.click(screen.getAllByRole('radio', { name: 'Other' })[2])
+    fireEvent.click(screen.getAllByRole('radio', { name: 'Other' })[1])
     const text = screen.getByLabelText('Custom response')
     expect(text).toHaveFocus()
     fireEvent.change(text, { target: { value: 'Nearly there' } })
@@ -518,7 +519,7 @@ describe('manual yes/no readings', () => {
     const progress = screen.getByRole('progressbar', { name: 'Questions answered' })
     expect(progress).not.toHaveClass('complete')
     expect(screen.getAllByRole('group')[0]).toHaveFocus()
-    fireEvent.click(screen.getByLabelText('Unanswered only'))
+    expect(screen.getByLabelText('Unanswered only')).toBeChecked()
     expect(screen.getAllByRole('group')).toHaveLength(1)
     fireEvent.click(screen.getByRole('radio', { name: 'Refused' }))
     expect(screen.getByText('3 of 3 answered')).toBeInTheDocument()
@@ -545,11 +546,14 @@ describe('manual yes/no readings', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Answer questions' }))
     const yes = await screen.findByRole('radio', { name: 'Yes' })
     fireEvent.click(yes)
-    expect(yes).toBeChecked()
-    expect(yes.closest('label')).toHaveClass('answer-yes')
-    expect(yes.nextElementSibling?.querySelector('[aria-hidden]')).toHaveTextContent('✓')
+    expect(yes).not.toBeInTheDocument()
+    fireEvent.click(screen.getByLabelText('Unanswered only'))
+    const reviewedYes = screen.getByRole('radio', { name: 'Yes' })
+    expect(reviewedYes).toBeChecked()
+    expect(reviewedYes.closest('label')).toHaveClass('answer-yes')
+    expect(reviewedYes.nextElementSibling?.querySelector('[aria-hidden]')).toHaveTextContent('✓')
     fireEvent.click(screen.getByRole('radio', { name: 'Other' }))
-    expect(yes).not.toBeChecked()
+    expect(reviewedYes).not.toBeChecked()
     const other = screen.getByRole('radio', { name: 'Other' })
     expect(screen.getByLabelText('Custom response')).toHaveFocus()
     expect(other.closest('label')).toHaveClass('answer-other')
@@ -559,9 +563,59 @@ describe('manual yes/no readings', () => {
     view.unmount()
     mocks.loadState.mockResolvedValue(saved)
     render(<App />)
-    expect(await screen.findByRole('radio', { name: 'Other' })).toBeChecked()
+    await screen.findByText('1 of 1 answered')
+    fireEvent.click(screen.getByLabelText('Unanswered only'))
+    expect(screen.getByRole('radio', { name: 'Other' })).toBeChecked()
     fireEvent.click(screen.getByRole('button', { name: 'Copy reading' }))
     await waitFor(() => expect(mocks.writeText).toHaveBeenLastCalledWith('Check\n\n25. Is it ready?\nOther'))
+  })
+
+  it('shows only unanswered applicable follow-ups and restores an in-progress branch', async () => {
+    mocks.loadState.mockResolvedValue(setupState())
+    const view = render(<App />)
+    const input = await screen.findByLabelText('Your spread', { exact: false })
+    fireEvent.change(input, { target: { value: `GARDEN CHECK
+
+1. Is it sunny?
+2. Is the soil ready?
+3. Is there room to plant?
+   [IF YES]
+   3a. Is there room for herbs?
+   3b. Is there room for flowers?
+   [IF NO]
+   3c. Is a window box an option?` } })
+    expect(screen.getByText('0 cards will be drawn')).toBeInTheDocument()
+    expect(screen.getByText('6 questions detected')).toBeInTheDocument()
+    expect(screen.queryByText(/Duplicate numbers/)).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Answer questions' }))
+    const group = (label: string) => screen.getByRole('group', { name: new RegExp('^' + label + '[.]') })
+    const answer = (label: string, choice: string) => fireEvent.click(within(group(label)).getByRole('radio', { name: choice }))
+    expect(await screen.findAllByRole('group')).toHaveLength(3)
+    answer('1', 'Yes')
+    expect(screen.queryByRole('group', { name: /^1[.]/ })).not.toBeInTheDocument()
+    answer('2', 'No')
+    answer('3', 'Yes')
+    expect(group('3a')).toHaveFocus()
+    expect(group('3b')).toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: /^3c[.]/ })).not.toBeInTheDocument()
+    answer('3a', 'Yes')
+    const saved = lastSaved(value => value.stage === 'reading')!
+    view.unmount()
+    mocks.loadState.mockResolvedValue(saved)
+    render(<App />)
+    expect(await screen.findByRole('group', { name: /^3b[.]/ })).toHaveFocus()
+    expect(screen.getAllByRole('group')).toHaveLength(1)
+    fireEvent.click(screen.getByLabelText('Unanswered only'))
+    answer('3', 'No')
+    expect(group('3c')).toHaveFocus()
+    expect(screen.queryByRole('group', { name: /^3[ab][.]/ })).not.toBeInTheDocument()
+    answer('3c', 'No')
+    fireEvent.click(screen.getByRole('button', { name: 'Copy reading' }))
+    await waitFor(() => expect(mocks.writeText.mock.calls.at(-1)?.[0]).toMatch(/\[IF NO\].*3c[.]/s))
+    expect(mocks.writeText.mock.calls.at(-1)?.[0]).not.toMatch(/3[ab][.]/)
+    answer('3', 'Uncertain')
+    expect(screen.getByText('3 of 3 answered')).toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: /^3[abc][.]/ })).not.toBeInTheDocument()
   })
 
   it('draws only the tarot positions in a mixed reading and copies both result types', async () => {

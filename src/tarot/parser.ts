@@ -11,8 +11,8 @@ function prepareLine(raw: string) {
   const line = raw.replace(/^\s*(?:>\s*)+/, '').trimEnd()
   if (/^\s*(?:```|~~~|---+$|___+$|\*\*\*+$)/.test(line)) return ''
   return line
-    .replace(/^(\s*)(?:\*\*|__)(\d+[.)/])(?:\*\*|__)/, '$1$2')
-    .replace(/^(\s*)(\*\*|__)(\d+[.)/]\s+.+)\2$/, '$1$3')
+    .replace(/^(\s*)(?:\*\*|__)(\d+[a-zA-Z]*[.)/])(?:\*\*|__)/, '$1$2')
+    .replace(/^(\s*)(\*\*|__)(\d+[a-zA-Z]*[.)/]\s+.+)\2$/, '$1$3')
     .replace(/^(\s*[-*+]\s+)\[[ xX]\]\s+/, '$1')
 }
 
@@ -36,7 +36,7 @@ const isPreviousResult = (value: string) => /^(?:yes|no|uncertain|refused|other|
 const isYesNoQuestion = (question: string) => /^(?:am|are|can|could|did|do|does|had|has|have|is|may|might|must|shall|should|was|were|will|would)\b/i.test(question.trim()) && question.trim().endsWith('?')
 // Accept escaped Markdown punctuation, slash separators, and stray slashes
 // after the separator without changing slashes inside the question itself.
-const numberedPattern = /^\s*(\d+)\s*\\*[.)/](?:\s*[\\/])*\s+(.+)$/
+const numberedPattern = /^\s*(\d+)([a-zA-Z]*)\s*\\*[.)/](?:\s*[\\/])*\s+(.+)$/
 
 export function parseSpread(input: string, defaultType: QuestionType = 'tarot', inferBinary = true): TarotSpread | null {
   const lines = input.replace(/\r\n?/g, '\n').split('\n').map(prepareLine)
@@ -51,6 +51,8 @@ export function parseSpread(input: string, defaultType: QuestionType = 'tarot', 
   let explicitTarot = false
   const spreadStarts: number[] = []
   let positionCount = 0
+  let branch: { parent: TarotPosition; parentIndex: number; answer: 'Yes' | 'No' } | undefined
+  const branchParents = new WeakSet<TarotPosition>()
 
   const finishCurrent = () => {
     if (!current) return
@@ -84,6 +86,16 @@ export function parseSpread(input: string, defaultType: QuestionType = 'tarot', 
   for (const [lineIndex, rawLine] of lines.entries()) {
     const line = rawLine.trim()
     if (!line) continue
+    const marker = clean(line).match(/^\[IF\s+(YES|NO)\]$/i)
+    if (marker) {
+      if (current && !current.numberLabel) branch = {
+        parent: current, parentIndex: positionCount, answer: marker[1].toUpperCase() === 'YES' ? 'Yes' : 'No',
+      }
+      else if (branch && current?.condition) branch = {
+        ...branch, answer: marker[1].toUpperCase() === 'YES' ? 'Yes' : 'No',
+      }
+      continue
+    }
     const heading = line.match(/^#{1,6}\s+(.+?)\s*#*$/)
     const numbered = line.match(numberedPattern)
     const bulleted = line.match(/^[*+\-•]\s+(.+)$/)
@@ -106,6 +118,7 @@ export function parseSpread(input: string, defaultType: QuestionType = 'tarot', 
     }
     if (isExplicitSpreadHeading || isPlainHeading || (heading && (sections.length > 0 || positions.length > 0 || current || !title))) {
       finishSection()
+      branch = undefined
       if (isExplicitSpreadHeading && positionCount && spreadStarts.at(-1) !== positionCount) {
         spreadStarts.push(positionCount)
       }
@@ -125,7 +138,9 @@ export function parseSpread(input: string, defaultType: QuestionType = 'tarot', 
     if (numbered || bulleted) {
       finishCurrent()
       const number = numbered ? Number(numbered[1]) : positions.length + 1
-      let content = (numbered ? numbered[2] : bulleted![1]).trim()
+      const suffix = numbered?.[2]?.toLowerCase()
+      if (!suffix || branch?.parent.number !== number) branch = undefined
+      let content = (numbered ? numbered[3] : bulleted![1]).trim()
       // Some rich-text copies flatten the next subsection onto the question.
       const inlineHeading = content.match(/^(.*\?)\s+([\p{Lu}][^?]*[\p{L}])$/u)
       if (inlineHeading && isSubheading(inlineHeading[2])) {
@@ -152,6 +167,11 @@ export function parseSpread(input: string, defaultType: QuestionType = 'tarot', 
           : { number, title: clean(content), question: '' }
         barePosition = !content.endsWith('?')
       }
+      if (suffix) current.numberLabel = `${number}${suffix}`
+      if (branch) {
+        current.condition = { parentIndex: branch.parentIndex, answer: branch.answer }
+        branchParents.add(branch.parent)
+      }
       continue
     }
     if (current) {
@@ -170,13 +190,19 @@ export function parseSpread(input: string, defaultType: QuestionType = 'tarot', 
   // An explicit Tarot heading always keeps the card-drawing workflow.
   const inferredYesNo = inferBinary && defaultType === 'tarot'
     && sections.every((section) => section.positions.every((position) => isYesNoQuestion(position.question)))
-  const normalized = sections.flatMap((section) => section.positions.map((position) => ({
-    ...position,
-    ...(!inferBinary ? { type: defaultType }
-      : inferredYesNo && !section.explicitTarot && !position.type ? { type: 'yes-no' as const } : {}),
-    ...((multiple || parentTitle) && section.title ? { sectionTitle: section.title } : {}),
-    question: position.question.trim(),
-  })))
+  const normalized = sections.flatMap((section) => section.positions.map((position): TarotPosition => {
+    const { condition, ...rest } = position
+    const manualBranch = inferBinary && !section.explicitTarot && (condition || branchParents.has(position))
+    const questionType = !inferBinary ? defaultType : position.type ??
+      (manualBranch || (inferredYesNo && !section.explicitTarot) ? 'yes-no' : undefined)
+    return {
+      ...rest,
+      ...(questionType ? { type: questionType } : {}),
+      ...(condition && questionType === 'yes-no' ? { condition } : {}),
+      ...((multiple || parentTitle) && section.title ? { sectionTitle: section.title } : {}),
+      question: position.question.trim(),
+    }
+  }))
   if (normalized.some((position) => !position.question)) return null
   // A restart under a new title is already visible in the positions.
   const extraStarts = spreadStarts.filter(i => normalized[i] && (normalized[i].number !== 1 ||
@@ -190,7 +216,7 @@ export function reviewNumbering({ positions, spreadStarts }: TarotSpread) {
   const starts = new Set(spreadStarts)
   for (const [index, position] of positions.entries()) {
     const previous = groups.at(-1)?.at(-1)
-    if (!previous || starts.has(index) || (position.sectionTitle !== previous.sectionTitle && position.number === 1)) {
+    if (!previous || starts.has(index) || (position.sectionTitle !== previous.sectionTitle && position.number === 1 && !position.numberLabel)) {
       groups.push([])
     }
     groups.at(-1)!.push(position)
@@ -200,7 +226,8 @@ export function reviewNumbering({ positions, spreadStarts }: TarotSpread) {
     const seen = new Set<number>()
     const duplicates = new Set<number>()
     const missing: string[] = []
-    for (const { number } of group) {
+    for (const { number, numberLabel } of group) {
+      if (numberLabel) continue
       if (seen.has(number)) duplicates.add(number)
       seen.add(number)
     }
