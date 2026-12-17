@@ -1,3 +1,4 @@
+import { OracleFace, OracleMeaning } from './tarot/OracleCard'
 import { ManualQuestion } from './components/ManualQuestion'
 import type { readingStatistics } from './tarot/statistics'
 import { Fragment, memo, useLayoutEffect, useEffect, useRef, useState, type CSSProperties } from 'react'
@@ -162,10 +163,10 @@ export function ReadingView({ reading, spread, statistics, onCopyStatistics, onC
           '--cascade-delay-mobile': `${Math.min(index * 16, 160)}ms`,
         } as CSSProperties}
       >
-        <Art card={card} />
+        {card.arcana === 'oracle' ? <OracleFace card={card} /> : <Art card={card} />}
         <div className="card-copy"><span className="position-index">{String(position?.number ?? index + 1).padStart(2, '0')}</span><div className="position-text">{position?.title && <h2>{position.title}</h2>}{position?.question && <p>{position.question}</p>}</div></div>
         <div className="card-label"><strong className="card-name">{card.name}</strong>{card.orientation === 'reversed' && <span className="card-orientation">Reversed</span>}</div>
-        <p className="card-meaning">{getCardMeaning(card.id, card.orientation) ?? 'A meaning guide is not available for this card.'}</p>
+        {card.arcana === 'oracle' ? <OracleMeaning card={card} /> : <p className="card-meaning">{getCardMeaning(card.id, card.orientation) ?? 'A meaning guide is not available for this card.'}</p>}
       </article>}
       </Fragment>)}
     </div>}

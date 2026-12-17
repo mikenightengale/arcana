@@ -9,6 +9,7 @@ import { DeckGallery } from './tarot/DeckGallery'
 import { parseSpread, reviewNumbering } from './tarot/parser'
 import { createReadyDeck, cycleTopCardToBottom, drawCards, remainingCards, shuffleDeck } from './tarot/shuffle'
 import type { AppState, DeckManifest, YesNoAnswer } from './types/tarot'
+import { midnightDeck } from './tarot/midnight'
 import { SpreadLibrary } from './tarot/SpreadLibrary'
 import { SpreadLayout } from './tarot/SpreadLayout'
 import './spreads.css'
@@ -64,8 +65,9 @@ function App() {
       if (cathedral.id !== 'cathedral' || cathedral.cards.length !== 78 || new Set(cathedral.cards.map((card) => card.id)).size !== 78) {
         throw new Error('The Crystal Geometry deck must contain exactly 78 unique cards.')
       }
-      setManifests([cathedral])
-      const canonicalCards = new Map(cathedral.cards.map((card) => [card.id, card]))
+      setManifests([{ ...cathedral, name: 'Crystal Geometry' }, midnightDeck])
+      const activeDeck = saved?.deckId === midnightDeck.id ? midnightDeck : cathedral
+      const canonicalCards = new Map(activeDeck.cards.map((card) => [card.id, card]))
       const hydrate = <T extends { id: string; orientation: 'upright' | 'reversed' }>(card: T) => ({ ...card, ...(canonicalCards.get(card.id) ?? {}), orientation: card.orientation })
       const migrated = saved ? {
         ...saved,
@@ -73,7 +75,7 @@ function App() {
           ? parseSpread(saved.sourceText, saved.questionType ?? 'tarot', saved.questionType == null)
           : null),
         session: saved.retainStatistics ? saved.session : undefined,
-        deckId: 'cathedral',
+        deckId: activeDeck.id,
         deck: { ...saved.deck, cards: saved.deck.cards.map(hydrate) },
         reading: saved.reading?.map((entry) => ({ ...entry, card: hydrate(entry.card) })) ?? null,
         // A hold cannot resume after reload. Preserve the last mutation and
@@ -145,7 +147,8 @@ function App() {
   const parsed = state?.spread
   const review = useMemo(() => parsed && !parsed.presetId ? reviewNumbering(parsed) : null, [parsed])
   const count = parsed ? parsed.positions.filter((position) => position.type !== 'yes-no').length : (state?.drawCount ?? 20)
-  const remaining = state ? remainingCards(state.deck) : 78
+  const deckSize = manifest?.cards.length ?? 78
+  const remaining = state ? remainingCards(state.deck) : deckSize
   const deckStatus = remaining <= 13 ? 'critical' : remaining <= 26 ? 'low' : 'normal'
 
   function update(patch: Partial<AppState>) {
@@ -155,6 +158,21 @@ function App() {
     stateRef.current = next
     setState(next)
     setToast(null)
+  }
+
+  function selectDeck(id: string) {
+    const current = stateRef.current
+    const next = manifests.find(deck => deck.id === id)
+    if (!current || current.stage !== 'setup' || !manifest || !next || next.id === manifest.id) return
+    const incoming = current.inactiveDecks?.[id]
+    const inactiveDecks = { ...current.inactiveDecks, [manifest.id]: { deck: current.deck, session: current.session } }
+    delete inactiveDecks[id]
+    update({
+      deckId: id, deck: incoming?.deck ?? createReadyDeck(next.cards),
+      session: current.retainStatistics ? incoming?.session : undefined, inactiveDecks,
+      spread: current.spread?.presetId ? null : current.spread,
+      drawCount: current.spread?.presetId ? 20 : Math.min(current.drawCount, next.cards.length),
+    })
   }
 
   function onSpreadChange(sourceText: string) {
@@ -212,8 +230,8 @@ function App() {
       update({ spread: parsed, stage: 'reading', reading: [], yesNoAnswers: {}, drawCount: 0 })
       return
     }
-    if (!Number.isInteger(count) || count < 1 || count > 78) {
-      notify('warning', 'Choose a number of cards from 1 to 78.')
+    if (!Number.isInteger(count) || count < 1 || count > deckSize) {
+      notify('warning', `Choose a number of cards from 1 to ${deckSize}.`)
       return
     }
     if (count > remaining) {
@@ -362,7 +380,7 @@ function App() {
   const cardBackUrl = assetPath(`decks/${manifest.id}/${manifest.cardBack}`)
 
   if (isGalleryPath(window.location.pathname)) {
-    const galleryManifest = manifest
+    const galleryManifest = manifests.find(deck => deck.id === 'cathedral')!
     const galleryBackUrl = assetPath(`decks/${galleryManifest.id}/${galleryManifest.cardBack}`)
     return <DeckGallery deckId={galleryManifest.id} deckName="Crystal Geometry" cards={galleryManifest.cards} cardBackUrl={galleryBackUrl} onReturn={() => { window.location.href = appPath() }} />
   }
@@ -395,10 +413,16 @@ function App() {
             <a href={galleryPath()} aria-label="Explore deck images">Crystal Geometry <span aria-hidden="true">↗</span></a>
           </div>
           <div className="console">
+          <div className="type-row">
+            <label htmlFor="reading-deck">Reading deck</label>
+            <select id="reading-deck" value={manifest.id} onChange={event => selectDeck(event.target.value)}>
+              {manifests.map(deck => <option key={deck.id} value={deck.id}>{deck.name} · {deck.cards.length} cards</option>)}
+            </select>
+          </div>
           <div className="preparation-modes" role="group" aria-label="Choose a spread">
             {([['custom', 'Your Reading'], ['library', 'Spread Library']] as const).map(([mode, label]) => <button type="button" key={mode} aria-pressed={(state.preparationMode === 'library' ? 'library' : 'custom') === mode} onClick={() => { if ((state.preparationMode === 'library' ? 'library' : 'custom') !== mode) update({ preparationMode: mode, questionType: undefined, spread: null, sourceText: '', drawCount: 20 }) }}>{label}</button>)}
           </div>
-          {state.preparationMode === 'library' && <SpreadLibrary spread={state.spread} onSelect={spread => update({ spread, sourceText: '', drawCount: spread.positions.length })} onBegin={beginShuffle} cardBackUrl={cardBackUrl} />}
+          {state.preparationMode === 'library' && <SpreadLibrary key={manifest.id} oracle={manifest.id === midnightDeck.id} spread={state.spread} onSelect={spread => update({ spread, sourceText: '', drawCount: spread.positions.length })} onBegin={beginShuffle} cardBackUrl={cardBackUrl} />}
           {state.preparationMode !== 'library' && <>
               <div className="spread-heading">
                 <label htmlFor="spread-input">Your spread <small>Optional</small></label>
@@ -409,7 +433,7 @@ function App() {
                 <label htmlFor="mode">Question type</label>
                 <select id="mode" value={state.questionType ?? 'auto'} onChange={event => onQuestionTypeChange(event.target.value === 'auto' ? undefined : event.target.value as 'tarot' | 'yes-no')}>
                   <option value="auto">Auto-detect</option>
-                  <option value="tarot">Tarot</option>
+                  <option value="tarot">{manifest.id === midnightDeck.id ? 'Oracle cards' : 'Tarot'}</option>
                   <option value="yes-no">Yes / No</option>
                 </select>
               </div>
@@ -439,9 +463,9 @@ function App() {
               <label htmlFor="quantity">Cards to draw</label>
               <p>Leave the spread empty for a blank draw.</p>
               <div className="choices">
-                {[10, 20, 40, 60].map(n => <button key={n} aria-pressed={count === n} onClick={() => update({ drawCount: n })}>{n}</button>)}
+                {[10, 20, 40, 60].filter(n => n <= deckSize).map(n => <button key={n} aria-pressed={count === n} onClick={() => update({ drawCount: n })}>{n}</button>)}
                 <select id="quantity" value={count} onChange={event => update({ drawCount: Number(event.target.value) })}>
-                  {Array.from({ length: 78 }, (_, i) => <option key={i} value={i+1}>{i+1}</option>)}
+                  {Array.from({ length: deckSize }, (_, i) => <option key={i} value={i+1}>{i+1}</option>)}
                 </select>
               </div>
             </>}
@@ -450,11 +474,11 @@ function App() {
             <button className="primary-button shuffle-start-button" onClick={beginShuffle} disabled={state.preparationMode === 'library' && (!state.spread?.presetId || state.spread.positions.some(p => !p.question.trim()))}>
               <span>{parsed && count === 0 ? 'Answer questions' : 'Shuffle the deck'}</span><svg className="shuffle-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M2 6h2.5c2 0 3.2.9 4.3 2.5l6.4 9c1.1 1.6 2.4 2.5 4.3 2.5H22"/><path d="m18 14 4 4-4 4"/><path d="M2 18h2.5c2 0 3.2-.9 4.3-2.5l6.4-9C16.3 4.9 17.6 4 19.5 4H22"/><path d="m18 2 4 4-4 4"/></svg>
             </button>
-            {remaining < 78 && <button className="text-button reset-setup" onClick={() => update({ deck: createReadyDeck(manifest.cards) })}>Reset the Deck</button>}
+            {remaining < deckSize && <button className="text-button reset-setup" onClick={() => update({ deck: createReadyDeck(manifest.cards) })}>Reset the Deck</button>}
           </div>
           <label className="session-control">
             <input type="checkbox" checked={state.retainStatistics ?? false}
-              onChange={event => update({ retainStatistics: event.target.checked, session: undefined })} />
+              onChange={event => update({ retainStatistics: event.target.checked, session: undefined, inactiveDecks: Object.fromEntries(Object.entries(state.inactiveDecks ?? {}).map(([id, { deck }]) => [id, { deck }])) })} />
             Retain statistics across readings
           </label>
           <p className="privacy-note"><span aria-hidden="true">◈</span> Your cards and readings stay on this device.</p>
@@ -512,7 +536,7 @@ function App() {
 
         {state.stage === 'reading' && state.reading && <ReadingView reading={state.reading} spread={state.spread} answers={state.yesNoAnswers} onAnswer={(index: number, answer: YesNoAnswer) => update({ yesNoAnswers: { ...stateRef.current?.yesNoAnswers, [index]: answer } })} onCopy={() => copyText(formatReading(state.reading!, state.spread, state.yesNoAnswers), 'Reading')}
           statistics={state.reading.length ? readingStatistics(state.reading, state.session, new Map(manifest.cards.map(card => [card.id, card.name]))) : undefined}
-          onCopyStatistics={text => copyText(text, 'Statistics')} onNew={newReading} onReset={remaining < 78 ? resetDeck : undefined} />}
+          onCopyStatistics={text => copyText(text, 'Statistics')} onNew={newReading} onReset={remaining < deckSize ? resetDeck : undefined} />}
       </main>
       {state.reading && <dialog ref={copyDialog} aria-label="Copy manually">
         <textarea readOnly aria-label="Reading text" onFocus={event => event.target.select()} />

@@ -1,3 +1,4 @@
+import { OracleFace, OracleMeaning } from './OracleCard'
 import { useState } from 'react'
 import type { ReadingPosition, TarotSpread } from '../types/tarot'
 import { CrystalCard } from './CrystalCard'
@@ -25,7 +26,7 @@ export function SpreadLayout({ spread, reading = [], onQuestionChange, cardBackU
           const card = cards.get(p.id)
           return <button type="button" key={p.id} className="spread-slot" aria-label={`Position ${p.number}: ${p.title}${card ? `, ${card.name}${card.orientation === 'reversed' ? ', reversed' : ''}` : ', undrawn'}`} aria-pressed={active?.id === p.id}
             style={{ left: (p.layout?.x ?? 0) - minX, top: (p.layout?.y ?? 0) - minY, transform: `rotate(${p.layout?.rotation ?? 0}deg)`, zIndex: p.layout?.layer ?? 0 }} onClick={() => setSelected(p.id)}>
-            {card ? <><CrystalCard card={card} reversed={card.orientation === 'reversed'} reveal animations={false} showLabels /><span className="drawn-position-number" aria-hidden="true">{p.number}</span></> : <>{cardBackUrl && <img src={cardBackUrl} alt="" />}<span className="slot-number">{p.number}</span></>}
+            {card ? <>{card.arcana === 'oracle' ? <OracleFace card={card} /> : <CrystalCard card={card} reversed={card.orientation === 'reversed'} reveal animations={false} showLabels />}<span className="drawn-position-number" aria-hidden="true">{p.number}</span></> : <>{cardBackUrl && <img src={cardBackUrl} alt="" />}<span className="slot-number">{p.number}</span></>}
             <span className="visually-hidden">{p.question}</span>
           </button>
         })}
@@ -37,7 +38,7 @@ export function SpreadLayout({ spread, reading = [], onQuestionChange, cardBackU
     {active && <div className="spread-position-detail" aria-live="polite">
       <h3>{active.number}. {active.title}</h3><p>{active.meaning}</p>
       {onQuestionChange ? <label>Question for {active.title}<textarea value={active.question} onChange={e => onQuestionChange(active.id!, e.target.value)} /></label> : <p>{active.question}</p>}
-      {activeCard && <><strong>{activeCard.name}{activeCard.orientation === 'reversed' ? ' — Reversed' : ''}</strong><p>{getCardMeaning(activeCard.id, activeCard.orientation)}</p></>}
+      {activeCard && <><strong>{activeCard.name}{activeCard.orientation === 'reversed' ? ' — Reversed' : ''}</strong>{activeCard.arcana === 'oracle' ? <OracleMeaning card={activeCard} /> : <p>{getCardMeaning(activeCard.id, activeCard.orientation)}</p>}</>}
     </div>}
   </section>
 }

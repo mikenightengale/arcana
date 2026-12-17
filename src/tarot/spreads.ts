@@ -4,12 +4,12 @@ export const spreadCategories = ['Traditional', 'Relationships', 'Investigative'
 export interface SpreadDefinition extends TarotSpread {
   id: string
   title: string
-  category: typeof spreadCategories[number]
+  category: typeof spreadCategories[number] | 'Midnight Oracle'
   description: string
   cardCount: number
   difficulty: 'Beginner' | 'Intermediate' | 'Advanced'
   useCases: string[]
-  provenance: 'Traditional' | 'Arcana preset'
+  provenance: 'Traditional' | 'Arcana preset' | 'Midnight Oracle'
   positions: (TarotPosition & { id: string; meaning: string; layout: { x: number; y: number; rotation?: number; layer?: number }; drawOrder: number; displayOrder: number })[]
 }
 type PositionSeed = [label: string, meaning: string, question: string]
@@ -131,6 +131,49 @@ export const spreadLibrary: SpreadDefinition[] = [
     ['Boundary', 'The boundary needing attention.', 'What boundary will serve this connection?'],
     ['Development', 'How the connection may unfold.', 'How is this connection likely to develop?'],
   ], [[180,0],[0,230],[360,230],[0,460],[360,460],[180,460],[180,690]]),
+]
+
+function oracle(id: string, title: string, description: string, useCases: string[], seeds: PositionSeed[], points: Point[]): SpreadDefinition {
+  return { ...define(`midnight-${id}`, title + ' Spread', 'Midnight Oracle', 'Beginner', description, useCases, seeds, points),
+    provenance: 'Midnight Oracle' }
+}
+
+export const oracleSpreadLibrary = [
+  oracle('shadow-journey', 'Shadow Journey', 'Explore a hidden pattern, its roots, and a way to work with it.', ['Self-inquiry', 'Working through a recurring pattern'], [
+    ['Core Shadow', 'The underlying pattern.', 'What part of this experience am I keeping out of sight?'],
+    ['Source', 'The experiences that formed it.', 'What helped this pattern take hold?'],
+    ['Lesson', 'What this pattern can teach.', 'What can I learn from seeing it clearly?'],
+    ['Present Impact', 'How the pattern shows up now.', 'Where does it affect my choices today?'],
+    ['Emerging Light', 'A direction for change.', 'What would help me respond differently?'],
+  ], [[160,230],[0,230],[320,230],[160,460],[160,0]]),
+  oracle('gothic-mirror', 'Gothic Mirror', 'Consider support and resistance together, then look for a way to integrate them.', ['Conflicting feelings', 'Finding balance'], [
+    ['Light', 'A source of support.', 'What is helping me here?'],
+    ['Shadow', 'A source of friction.', 'What is getting in my way?'],
+    ['Balance', 'A way to work with both.', 'How can I make room for both sides?'],
+  ], [[0,0],[0,230],[0,460]]),
+  oracle('cathedral', 'Cathedral', 'Build a picture of the challenge from its foundation to its highest point.', ['Complex challenges', 'Personal direction'], [
+    ['Foundation', 'Your starting point.', 'Where do I stand now?'],
+    ['Left Pillar', 'Experience and existing strengths.', 'What from my past can support me?'],
+    ['Right Pillar', 'Possibilities ahead.', 'What opportunity is opening up?'],
+    ['Arch', 'The lesson connecting the pieces.', 'What theme ties these influences together?'],
+    ['Window', 'A guiding source of motivation.', 'What can help me see this differently?'],
+    ['Spire', 'Where the journey may lead.', 'What direction do these pieces suggest?'],
+  ], [[160,690],[0,460],[320,460],[160,460],[160,230],[160,0]]),
+  oracle('blood-moon', 'Blood Moon', 'Trace a transition from letting go to what might take its place.', ['Endings', 'Transitions'], [
+    ['Release', 'What need not come with you.', 'What am I ready to leave behind?'],
+    ['Transformation', 'What is actively changing.', 'What is taking a different form?'],
+    ['Emergence', 'The possibility created by change.', 'What is beginning to take shape?'],
+    ['Grounding', 'A point of stability.', 'What can keep me steady through this?'],
+  ], [[0,230],[160,0],[320,230],[160,460]]),
+  oracle('eternal-path', 'Eternal Path', 'Follow a longer personal journey through turning points, support, and obstacles.', ['Long-term growth', 'Sense of purpose'], [
+    ['Start', 'Your current place on the path.', 'Where am I starting from?'],
+    ['First Step', 'The first challenge or opportunity.', 'What is the next step asking of me?'],
+    ['Hidden Influence', 'An overlooked influence or ally.', 'Who or what could help behind the scenes?'],
+    ['Lesson', 'An opportunity to develop.', 'What do I need to learn along the way?'],
+    ['Obstacle', 'A challenge that may surface.', 'What could pull me off course?'],
+    ['Source of Strength', 'The support you can return to.', 'What can I lean on when it gets difficult?'],
+    ['Destination', 'Where this direction leads.', 'What kind of outcome is this path moving toward?'],
+  ], [[0,0],[160,25],[320,0],[320,260],[160,285],[0,260],[0,520]]),
 ]
 
 export function validateSpread(definition: SpreadDefinition): string[] {

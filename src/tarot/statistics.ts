@@ -22,6 +22,7 @@ export function readingStatistics(reading: ReadingPosition[], session: ReadingSe
     { title: 'Court · % of all cards', rows: [metric('Court cards', cards.filter(card =>
       card.arcana === 'minor' && ['page', 'knight', 'queen', 'king'].includes(card.rank ?? '')).length)] },
   ]
+  if (cards.some(card => card.arcana === 'oracle')) groups.splice(1)
   const current = new Set(cards.map(card => card.id))
   const ranked = Object.entries(session?.counts ?? {}).sort((a, b) => b[1] - a[1])
   const peak = ranked[0]?.[1] ?? 0

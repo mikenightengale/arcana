@@ -1,6 +1,6 @@
 # Arcana
 
-Arcana is a private, offline-capable tarot table built with React, TypeScript, and Vite. Draw from the 78-card Crystal Geometry deck, paste questions from ChatGPT, or choose a built-in layout. Arcana shows short upright and reversed meaning guides and calculates descriptive statistics. It leaves the interpretation to you.
+Arcana is a private, offline-capable tarot table built with React, TypeScript, and Vite. Draw from the 78-card Crystal Geometry tarot or 50-card Midnight Oracle deck, paste questions from ChatGPT, or choose a built-in layout. Arcana shows short upright and reversed meaning guides and calculates descriptive statistics. It leaves the interpretation to you.
 
 [Open Arcana on GitHub Pages](https://mikenightengale.github.io/arcana/) · [Run locally](#run-locally) · [Reading statistics](#reading-statistics)
 
@@ -14,6 +14,12 @@ Arcana is a private, offline-capable tarot table built with React, TypeScript, a
 | Use a built-in layout | Open **Spread Library**, choose a preset, edit its questions, and select **Begin this spread**. |
 
 To compare related readings, check **Retain statistics across readings** before the first draw. It starts unchecked.
+
+### Use Midnight Oracle
+
+Choose **Midnight Oracle** under **Reading deck**. It supports blank draws, pasted spreads, and five layouts in **Spread Library**: Shadow Journey, Gothic Mirror, Cathedral, Blood Moon, and Eternal Path. Revealed cards show a short meaning for their drawn orientation and a reflection prompt. Interpretations and prompts are paraphrased from the deck reference; the site uses its own simple card faces, not scans of the deck.
+
+The two decks keep separate remaining cards and retained statistics. Switch back to **Crystal Geometry** to resume its deck. Midnight Oracle has no tarot suits or Major/Minor Arcana, so its statistics omit those groups.
 
 ### Paste a custom or mixed spread
 
@@ -48,7 +54,7 @@ For larger layouts such as the Celtic Cross, scroll horizontally on narrow scree
 2. Press **Hold to shuffle** to cycle cards from the top to the bottom. Release to set the deck. Keyboard users can hold and release **Space** or **Enter**. Select **Shuffle again** to repeat. With one card left, the deck is already set.
 3. Select **Draw cards** to reveal one card per tarot position. Only this step consumes cards. Answer any manual questions alongside the results.
 4. Use **Copy reading** for the questions, card names, reversed labels, and manual answers in order. Unanswered questions appear as **Unanswered**. Preset exports also include the spread title, category, and position labels. For an open draw, you get a numbered card list.
-5. Choose **Prepare another reading** to continue with the remaining cards. **Reset the Deck** restores all 78 cards. From the results screen, it also clears the current reading and returns you to setup.
+5. Choose **Prepare another reading** to continue with the remaining cards. **Reset the Deck** restores every card in the selected deck. From the results screen, it also clears the current reading and returns you to setup.
 
 **Copy statistics** gives you a separate text summary to paste into ChatGPT. Neither copy action includes the card meaning guides. If clipboard access fails, Arcana opens a dialog for manual copying.
 

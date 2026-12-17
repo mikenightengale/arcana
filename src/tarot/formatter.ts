@@ -2,9 +2,11 @@ import type { ReadingPosition, TarotSpread, YesNoAnswers } from '../types/tarot'
 import { readingEntries } from './mapping'
 
 export function formatReading(reading: ReadingPosition[], spread: TarotSpread | null, answers: YesNoAnswers = {}): string {
-  if (!spread) return reading.map(({ card }, index) => `${index + 1}. ${card.name}${card.orientation === 'reversed' ? ' — Reversed' : ''}`).join('\n')
+  const oracle = reading.some(({ card }) => card.arcana === 'oracle')
+  const list = () => reading.map(({ card }, index) => `${index + 1}. ${card.name}${card.orientation === 'reversed' ? ' — Reversed' : ''}`).join('\n')
+  if (!spread) return oracle ? `## Midnight Oracle\n\n${list()}` : list()
   if (spread.presetId) {
-    return [`## Tarot Spread — “${spread.title}”`, `Category: ${spread.category}`, ...readingEntries(reading, spread).map(({ position, card }) => `${position!.number}. **${position!.title}**\n   ${position!.question.replace(/\s*\n\s*/g, ' ')}\n${card ? `${card.name}${card.orientation === 'reversed' ? ' — Reversed' : ''}` : 'Undrawn'}`)].join('\n\n')
+    return [`## ${oracle ? 'Midnight Oracle Spread' : 'Tarot Spread'} — “${spread.title}”`, `Category: ${spread.category}`, ...readingEntries(reading, spread).map(({ position, card }) => `${position!.number}. **${position!.title}**\n   ${position!.question.replace(/\s*\n\s*/g, ' ')}\n${card ? `${card.name}${card.orientation === 'reversed' ? ' — Reversed' : ''}` : 'Undrawn'}`)].join('\n\n')
   }
   let previousCondition: NonNullable<TarotSpread['positions'][number]['condition']> | undefined
   const sections: { title?: string; lines: string[] }[] = []
@@ -28,7 +30,8 @@ export function formatReading(reading: ReadingPosition[], spread: TarotSpread | 
   }
   const content = sections.map(({ title, lines }) => [title, lines.join('\n\n')].filter(Boolean).join('\n\n')).join('\n\n')
   // Keep the overall title when a reading contains named subsections.
-  return spread.title && sections.some(({ title }) => title && title !== spread.title)
+  const formatted = spread.title && sections.some(({ title }) => title && title !== spread.title)
     ? `${spread.title}\n\n${content}`
     : content
+  return oracle ? `## Midnight Oracle\n\n${formatted}` : formatted
 }

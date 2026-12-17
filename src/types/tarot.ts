@@ -2,7 +2,7 @@ export type Orientation = 'upright' | 'reversed'
 export type Stage = 'setup' | 'shuffling' | 'reading'
 export type ShuffleStatus = 'ready' | 'holding' | 'frozen'
 export type Suit = 'wands' | 'cups' | 'swords' | 'pentacles'
-export type Arcana = 'major' | 'minor'
+export type Arcana = 'major' | 'minor' | 'oracle'
 
 export interface CardVisual {
   renderer: 'major' | 'pip' | 'court'
@@ -72,7 +72,7 @@ export interface TarotSpread {
   category?: string
   description?: string
   useCases?: string[]
-  provenance?: 'Traditional' | 'Arcana preset'
+  provenance?: 'Traditional' | 'Arcana preset' | 'Midnight Oracle'
   title?: string
   positions: TarotPosition[]
 }
@@ -89,8 +89,9 @@ export interface AppState {
   session?: ReadingSession
   preparationMode?: 'free' | 'custom' | 'library'
   stage: Stage
-  /** Legacy saved deck ID; current versions normalize every save to Cathedral. */
+  /** Missing or unknown IDs from older saves fall back to Crystal Geometry. */
   deckId?: string
+  inactiveDecks?: Record<string, { deck: DeckState; session?: ReadingSession }>
   /** Optional for compatibility with browser states saved before hold-to-shuffle. */
   shuffleStatus?: ShuffleStatus
   deck: DeckState

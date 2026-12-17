@@ -25,9 +25,12 @@ function rerollOrientations<T extends DeckCard>(cards: readonly T[], randomIndex
 }
 
 export function createReadyDeck(cards: DeckCard[], now = Date.now(), randomIndex = secureIndex): DeckState {
-  if (cards.length !== 78) throw new Error(`The Cathedral deck must contain 78 cards; found ${cards.length}.`)
+  const oracle = cards.some(card => card.arcana === 'oracle')
+  const expected = oracle ? 50 : 78
+  if (cards.length !== expected) throw new Error(`The ${oracle ? 'Midnight Oracle' : 'Cathedral'} deck must contain ${expected} cards; found ${cards.length}.`)
+  if (oracle && cards.some(card => card.arcana !== 'oracle')) throw new Error('A deck cannot mix tarot and oracle cards.')
   const ids = new Set(cards.map((card) => card.id))
-  if (ids.size !== 78) throw new Error('Every card in the deck must have a unique id.')
+  if (ids.size !== expected) throw new Error('Every card in the deck must have a unique id.')
   return {
     cards: rerollOrientations(secureShuffle(cards, randomIndex), randomIndex),
     nextCardIndex: 0,

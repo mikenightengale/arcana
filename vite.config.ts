@@ -15,7 +15,7 @@ export default defineConfig(({ command, isPreview }) => {
       react(),
       VitePWA({
         registerType: 'prompt',
-        includeAssets: ['icons/*.svg', 'icons/*.png', 'decks/cathedral/mobile/*.webp', 'decks/cathedral/backs/*.svg', 'decks/cathedral/**/*.svg', 'decks/cathedral/deck.json', 'decks/nocturne/backs/*.svg', 'decks/nocturne/**/*.svg', 'decks/nocturne/deck.json'],
+        includeAssets: ['icons/*.svg', 'icons/*.png', 'decks/midnight/*.svg', 'decks/cathedral/mobile/*.webp', 'decks/cathedral/backs/*.svg', 'decks/cathedral/**/*.svg', 'decks/cathedral/deck.json', 'decks/nocturne/backs/*.svg', 'decks/nocturne/**/*.svg', 'decks/nocturne/deck.json'],
         manifest: {
           name: 'Arcana',
           short_name: 'Arcana',
