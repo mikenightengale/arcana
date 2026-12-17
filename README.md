@@ -17,7 +17,7 @@ To compare related readings, check **Retain statistics across readings** before 
 
 ### Use Midnight Oracle
 
-Choose **Midnight Oracle** under **Reading deck**. It supports blank draws, pasted spreads, and five layouts in **Spread Library**: Shadow Journey, Gothic Mirror, Cathedral, Blood Moon, and Eternal Path. Revealed cards show a short meaning for their drawn orientation and a reflection prompt. Interpretations and prompts are paraphrased from the deck reference; the site uses its own simple card faces, not scans of the deck.
+Choose **Midnight Oracle** under **Reading deck**. It supports blank draws, pasted spreads, and five layouts in **Spread Library**: Shadow Journey, Gothic Mirror, Cathedral, Blood Moon, and Eternal Path. Revealed cards show a short meaning for their drawn orientation and a reflection prompt. Interpretations and prompts are paraphrased from the deck reference; the site uses 50 original ink-and-silver SVG illustrations, not scans of the deck. Choose **Midnight Oracle** in setup and open **Explore deck images** to browse the full illustrated deck.
 
 The two decks keep separate remaining cards and retained statistics. Switch back to **Crystal Geometry** to resume its deck. Midnight Oracle has no tarot suits or Major/Minor Arcana, so its statistics omit those groups.
 

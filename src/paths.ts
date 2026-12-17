@@ -9,12 +9,13 @@ export function assetPath(path: string): string {
   return appPath(path)
 }
 
-export function galleryPath(): string {
-  return appPath('gallery/crystal')
+export function galleryPath(deck: 'crystal' | 'midnight' = 'crystal'): string {
+  return appPath(`gallery/${deck}`)
 }
 
 export function canonicalGalleryPath(pathname: string): string {
   const normalized = pathname.replace(/\/+$/, '')
+  if (normalized === galleryPath('midnight')) return normalized
   const galleryRoot = appPath('gallery')
   return normalized === galleryRoot || normalized.startsWith(`${galleryRoot}/`)
     ? galleryPath()

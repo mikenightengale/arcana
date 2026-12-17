@@ -44,24 +44,44 @@
 }
 
 .oracle-face {
+  position: relative;
   box-sizing: border-box;
   display: grid;
-  align-content: center;
+  grid-template-rows: auto minmax(0, 1fr) auto;
   justify-items: center;
-  gap: .4em;
-  width: 100%;
-  height: 100%;
+  align-items: center;
+  gap: 4%;
   aspect-ratio: 120 / 190;
-  padding: 8%;
-  border: 1px solid #bf7187;
+  width: 100%;
+  padding: 10% 8%;
+  border: 1px solid #9d6576;
   border-radius: 8px;
-  background: radial-gradient(ellipse at center, #49213d, #210f20 76%);
-  color: #ffe4ed;
+  background: radial-gradient(ellipse at 50% 44%, #39202f 0%, #1d111d 56%, #120c15 100%);
+  box-shadow: inset 0 0 0 3px #170e17, inset 0 0 0 4px #573341;
+  color: #f7e7e9;
   text-align: center;
   overflow-wrap: anywhere;
-  font-size: clamp(.75rem, 2vw, 1.15rem);
+  container-type: inline-size;
 }
-.oracle-face b { color: #e8a1b6; font-size: 2em; line-height: 1; }
+.oracle-card-number { font-size: clamp(.65rem, 11cqi, 1rem); color: #efadb9; letter-spacing: .22em; }
+.oracle-card-title { font: 600 clamp(.68rem, 11cqi, 1.2rem)/1.12 Georgia, serif; }
+.oracle-illustration { display: block; width: 100%; max-height: 100%; overflow: visible; }
+.oracle-engraving { fill: none; stroke: #ab7388; stroke-width: .6; opacity: .6; }
+.oracle-ink { fill: #872f4b; stroke: #e899aa; stroke-width: 1.05; stroke-linejoin: round; }
+.oracle-silver { fill: none; stroke: #f1d8dc; stroke-width: 1.55; stroke-linecap: round; stroke-linejoin: round; }
+.oracle-face[data-orientation="reversed"] .oracle-card-number::after { content: ' ↓'; }
+.spread-slot > .oracle-face { height: 100%; }
+.oracle-gallery { width: min(calc(100% - 2rem), 72rem); margin: 2rem auto 4rem; }
+.oracle-gallery h1 { margin: 1rem 0 .3rem; }
+.oracle-gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 136px), 1fr));
+  gap: 1rem;
+  list-style: none;
+  padding: 0;
+  margin-block: 1.5rem 0;
+}
+.oracle-gallery-grid li { min-width: 0; }
 .oracle-meaning { color: inherit; margin: .6rem 0; }
 .reading-card > .oracle-meaning { padding-inline: 1rem; }
 .oracle-meaning p { margin-block: .35em; }

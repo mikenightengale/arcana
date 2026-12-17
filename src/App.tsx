@@ -9,6 +9,7 @@ import { DeckGallery } from './tarot/DeckGallery'
 import { parseSpread, reviewNumbering } from './tarot/parser'
 import { createReadyDeck, cycleTopCardToBottom, drawCards, remainingCards, shuffleDeck } from './tarot/shuffle'
 import type { AppState, DeckManifest, YesNoAnswer } from './types/tarot'
+import { OracleGallery } from './tarot/OracleGallery'
 import { midnightDeck } from './tarot/midnight'
 import { SpreadLibrary } from './tarot/SpreadLibrary'
 import { SpreadLayout } from './tarot/SpreadLayout'
@@ -379,6 +380,7 @@ function App() {
 
   const cardBackUrl = assetPath(`decks/${manifest.id}/${manifest.cardBack}`)
 
+  if (canonicalGalleryPath(window.location.pathname) === galleryPath('midnight')) return <OracleGallery />
   if (isGalleryPath(window.location.pathname)) {
     const galleryManifest = manifests.find(deck => deck.id === 'cathedral')!
     const galleryBackUrl = assetPath(`decks/${galleryManifest.id}/${galleryManifest.cardBack}`)
@@ -410,7 +412,7 @@ function App() {
           <div className="cover">
             <img src={assetPath('icons/table.svg')} width="500" height="360" alt="" />
             <h1>New <em>reading</em></h1>
-            <a href={galleryPath()} aria-label="Explore deck images">Crystal Geometry <span aria-hidden="true">↗</span></a>
+            <a href={galleryPath(manifest.id === midnightDeck.id ? 'midnight' : 'crystal')} aria-label="Explore deck images">{manifest.name} <span aria-hidden="true">↗</span></a>
           </div>
           <div className="console">
           <div className="type-row">
