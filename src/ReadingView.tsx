@@ -7,7 +7,7 @@ import { readingEntries } from './tarot/mapping'
 import { SpreadLayout } from './tarot/SpreadLayout'
 import { CrystalCard } from './tarot/CrystalCard'
 import { getCardMeaning } from './tarot/meanings'
-import type { ReadingPosition, TarotSpread, YesNoAnswer, YesNoAnswers } from './types/tarot'
+import type { ReadingExportPreferences, ReadingMeaningMode, ReadingPosition, TarotSpread, YesNoAnswer, YesNoAnswers } from './types/tarot'
 
 // Native lazy decoding avoids constructing SVG scenes during mobile scrolling.
 const mobileQuery = '(max-width: 820px), (pointer: coarse)'
@@ -67,7 +67,9 @@ const statIcons = {
   'Court cards': ['amber', 'M3 6l5 5 4-8 4 8 5-5-2 11H5ZM6 21h12'],
 }
 
-export function ReadingView({ reading, spread, statistics, onCopyStatistics, onCopy, onNew, onReset, answers = {}, onAnswer }: {
+export function ReadingView({ reading, spread, statistics, onCopyStatistics, onCopy, onNew, onReset, answers = {}, onAnswer, exportPreferences, onExportPreferences, supportsReflections }: {
+  exportPreferences?: ReadingExportPreferences; onExportPreferences?: (options: ReadingExportPreferences) => void
+  supportsReflections?: boolean
   statistics?: ReturnType<typeof readingStatistics>
   onCopyStatistics?: (text: string) => void
   answers?: YesNoAnswers; onAnswer?: (index: number, answer: YesNoAnswer) => void
@@ -128,6 +130,21 @@ export function ReadingView({ reading, spread, statistics, onCopyStatistics, onC
         <span>Deck resets keep these counts. Uncheck <strong>Retain statistics across readings</strong> in setup to clear them.</span>
       </div>}
       <button className="secondary-button" onClick={() => onCopyStatistics?.(statistics.text)}>Copy statistics</button>
+    </details>}
+    {reading.length > 0 && exportPreferences && onExportPreferences && <details className="reading-export-options">
+      <summary>Copy reading options</summary>
+      <div>
+        <label>Card meanings <select value={exportPreferences.meaningMode}
+          onChange={event => onExportPreferences({ ...exportPreferences, meaningMode: event.currentTarget.value as ReadingMeaningMode })}>
+          <option value="names">Names and orientations only</option>
+          <option value="applicable">Applicable orientation meaning</option>
+          <option value="both">Both orientation meanings</option>
+        </select></label>
+        {supportsReflections && <label><input type="checkbox" checked={exportPreferences.includeReflections}
+          onChange={event => onExportPreferences({ ...exportPreferences, includeReflections: event.currentTarget.checked })} /> Include reflection questions</label>}
+        <label><input type="checkbox" checked={exportPreferences.includeGuidance}
+          onChange={event => onExportPreferences({ ...exportPreferences, includeGuidance: event.currentTarget.checked })} /> Include spread interpretation guidance</label>
+      </div>
     </details>}
     {questions.length > 0 && <div className="answer-tools" id="answer-progress" tabIndex={-1}>
       <strong aria-live="polite">{answered} of {questions.length} answered</strong>

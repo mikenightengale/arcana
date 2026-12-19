@@ -124,3 +124,12 @@ The build type-checks TypeScript and writes the production site to `dist/`. Open
 Set the repository's Pages source to **GitHub Actions**. Pushes to `main` trigger the [Pages workflow](.github/workflows/deploy-pages.yml), which installs dependencies, runs tests, builds, and deploys the site.
 
 [Vite configuration](vite.config.ts) sets the production base path and PWA scope to `/arcana/` and creates a `404.html` fallback for direct gallery links. If you self-host at a different path, change `pagesBase` before building.
+
+### Copy Reading options
+
+Open **Copy reading options** on a completed card reading to choose names and
+orientations only, the drawn orientation's meaning, or both meanings. You can
+include spread guidance and, on Midnight Oracle, reflection questions separately.
+Arcana remembers your choices per deck in this browser. Midnight Oracle defaults
+to the drawn orientation's built-in meaning and any predefined spread guidance,
+without reflections. Traditional Tarot's default copy format is unchanged.

@@ -178,3 +178,9 @@ textarea:focus { border-color: rgba(173,145,244,.55); box-shadow: 0 0 0 3px rgba
 .convert-mode { display: block; margin: 14px 0; }
 .spread-preview textarea { min-height: 4.5em; padding: 8px; font: inherit; line-height: 1.45; }
 .spread-preview li { min-width: 0; padding: 4px 8px 6px 10px; overflow-wrap: anywhere; }
+
+.reading-export-options { order: 2; margin: 0 auto 20px; max-width: min(100%, 460px); text-align: left; color: var(--ivory); }
+.reading-export-options summary { cursor: pointer; color: var(--lavender-bright); }
+.reading-export-options > div { display: grid; gap: 10px; margin-top: 10px; font-size: 14px; }
+.reading-export-options select { display: block; max-width: 100%; margin-top: 4px; }
+.reading-export-options input[type="checkbox"] { accent-color: var(--lavender-bright); }

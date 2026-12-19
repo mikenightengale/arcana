@@ -1,12 +1,54 @@
-import type { ReadingPosition, TarotSpread, YesNoAnswers } from '../types/tarot'
+import type { Orientation, ReadingExportPreferences, ReadingPosition, RuntimeCard, TarotSpread, YesNoAnswers } from '../types/tarot'
 import { readingEntries } from './mapping'
+import { getCardMeaning } from './meanings'
+import { getOracleGuide, midnightDeck } from './midnight'
+import { oracleSpreadLibrary, spreadLibrary } from './spreads'
 
-export function formatReading(reading: ReadingPosition[], spread: TarotSpread | null, answers: YesNoAnswers = {}): string {
+export function defaultReadingExportPreferences(deckId: string): ReadingExportPreferences {
+  const oracle = deckId === midnightDeck.id
+  return { meaningMode: oracle ? 'applicable' : 'names', includeReflections: false, includeGuidance: oracle }
+}
+
+const labels: Record<Orientation, string> = { upright: 'Upright', reversed: 'Reversed' }
+
+export function formatReading(
+  reading: ReadingPosition[], spread: TarotSpread | null, answers: YesNoAnswers = {},
+  preferences?: ReadingExportPreferences,
+): string {
   const oracle = reading.some(({ card }) => card.arcana === 'oracle')
-  const list = () => reading.map(({ card }, index) => `${index + 1}. ${card.name}${card.orientation === 'reversed' ? ' — Reversed' : ''}`).join('\n')
+    || spread?.provenance === 'Midnight Oracle' || !!spread?.presetId?.startsWith('midnight-')
+  const options = preferences ?? defaultReadingExportPreferences(oracle ? midnightDeck.id : 'cathedral')
+  const formatCard = (card: RuntimeCard, indent = '') => {
+    const isOracle = card.arcana === 'oracle'
+    const orientation = card.orientation === 'reversed' ? 'reversed' : 'upright'
+    const suffix = isOracle || orientation === 'reversed' ? ` — ${labels[orientation]}` : ''
+    const guide = isOracle ? getOracleGuide(card.id) : undefined
+    const modes: Orientation[] = options.meaningMode === 'both' ? ['upright', 'reversed']
+      : options.meaningMode === 'applicable' ? [orientation] : []
+    const extra = modes.flatMap(mode => {
+      const meaning = isOracle ? guide?.[mode] : getCardMeaning(card.id, mode)
+      return meaning ? [`${indent}**${labels[mode]} meaning:** ${meaning}`] : []
+    })
+    if (options.includeReflections && guide?.reflection) extra.push(`${indent}**Reflection:** ${guide.reflection}`)
+    return [card.name + suffix, ...extra].join('\n')
+  }
+  const list = () => reading.map(({ card }, index) => `${index + 1}. ${formatCard(card, '   ')}`).join('\n')
   if (!spread) return oracle ? `## Midnight Oracle\n\n${list()}` : list()
   if (spread.presetId) {
-    return [`## ${oracle ? 'Midnight Oracle Spread' : 'Tarot Spread'} — “${spread.title}”`, `Category: ${spread.category}`, ...readingEntries(reading, spread).map(({ position, card }) => `${position!.number}. **${position!.title}**\n   ${position!.question.replace(/\s*\n\s*/g, ' ')}\n${card ? `${card.name}${card.orientation === 'reversed' ? ' — Reversed' : ''}` : 'Undrawn'}`)].join('\n\n')
+    const definition = (oracle ? oracleSpreadLibrary : spreadLibrary).find(item => item.id === spread.presetId)
+    const guidance = options.includeGuidance ? definition?.description ?? spread.description : undefined
+    return [
+      `## ${oracle ? 'Midnight Oracle Spread' : 'Tarot Spread'} — “${spread.title}”`,
+      `Category: ${spread.category}`,
+      ...(guidance ? [`**Interpretation guidance:** ${guidance}`] : []),
+      ...readingEntries(reading, spread, answers).map(({ position, card }) => {
+        const role = options.includeGuidance ? definition?.positions.find(p => p.id === position!.id)?.meaning ?? position!.meaning : undefined
+        return [`${position!.number}. **${position!.title}**`,
+          `   ${position!.question.replace(/\s*\n\s*/g, ' ')}`,
+          ...(role ? [`   **Position guidance:** ${role}`] : []),
+          card ? formatCard(card) : 'Undrawn'].join('\n')
+      }),
+    ].join('\n\n')
   }
   let previousCondition: NonNullable<TarotSpread['positions'][number]['condition']> | undefined
   const sections: { title?: string; lines: string[] }[] = []
@@ -19,7 +61,7 @@ export function formatReading(reading: ReadingPosition[], spread: TarotSpread | 
     }
     const answer = answers[index]
     const result = position?.type === 'yes-no' ? (typeof answer === 'object' ? `Custom: ${answer.custom}` : answer ?? 'Unanswered')
-      : card ? `${card.name}${card.orientation === 'reversed' ? ' — Reversed' : ''}` : 'Undrawn'
+      : card ? formatCard(card) : 'Undrawn'
     const condition = position?.condition
     if (condition && (condition.parentIndex !== previousCondition?.parentIndex || condition.answer !== previousCondition.answer)) {
       section.lines.push(`   [IF ${condition.answer.toUpperCase()}]`)

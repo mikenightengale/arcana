@@ -84,7 +84,15 @@ export interface ReadingPosition {
 
 export interface ReadingSession { readings: number; counts: Record<string, number> }
 
+export type ReadingMeaningMode = 'names' | 'applicable' | 'both'
+export interface ReadingExportPreferences {
+  meaningMode: ReadingMeaningMode
+  includeReflections: boolean
+  includeGuidance: boolean
+}
+
 export interface AppState {
+  readingExportPreferences?: Record<string, ReadingExportPreferences>
   retainStatistics?: boolean
   session?: ReadingSession
   preparationMode?: 'free' | 'custom' | 'library'

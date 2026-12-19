@@ -782,3 +782,36 @@ describe('Midnight Oracle', () => {
     expect(screen.getByRole('status', { name: '47 cards remain' })).toBeInTheDocument()
   })
 })
+
+describe('Copy Reading preferences', () => {
+  it('saves preferences per deck, restores them on reload, and copies through the clipboard button', async () => {
+    const { midnightDeck, getOracleGuide } = await import('./tarot/midnight')
+    const first = { ...midnightDeck.cards[0], orientation: 'upright' as const }
+    mocks.loadState.mockResolvedValue({
+      ...state, deckId: midnightDeck.id, spread: null, reading: [{ card: first }],
+      deck: { ...state.deck, cards: [first] },
+      readingExportPreferences: { cathedral: { meaningMode: 'names', includeReflections: false, includeGuidance: false } },
+    })
+    const firstRender = render(<App />)
+    fireEvent.click(await screen.findByText('Copy reading options'))
+    expect(screen.getByLabelText('Card meanings')).toHaveValue('applicable')
+    expect(screen.getByLabelText('Include reflection questions')).not.toBeChecked()
+    expect(screen.getByLabelText('Include spread interpretation guidance')).toBeChecked()
+    fireEvent.change(screen.getByLabelText('Card meanings'), { target: { value: 'both' } })
+    fireEvent.click(screen.getByLabelText('Include reflection questions'))
+    fireEvent.click(screen.getByLabelText('Include spread interpretation guidance'))
+    const expected = {
+      cathedral: { meaningMode: 'names', includeReflections: false, includeGuidance: false },
+      midnight: { meaningMode: 'both', includeReflections: true, includeGuidance: false },
+    }
+    await waitFor(() => expect(mocks.saveState).toHaveBeenLastCalledWith(expect.objectContaining({ readingExportPreferences: expected })))
+    const saved = mocks.saveState.mock.lastCall![0]
+    firstRender.unmount()
+    mocks.loadState.mockResolvedValue(saved)
+
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Copy reading' }))
+    await waitFor(() => expect(mocks.writeText).toHaveBeenCalledWith(expect.stringContaining(getOracleGuide(first.id).reversed)))
+    expect(mocks.writeText.mock.lastCall![0]).toContain(getOracleGuide(first.id).reflection)
+  })
+})

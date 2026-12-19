@@ -3,12 +3,12 @@ import { useRegisterSW } from 'virtual:pwa-register/react'
 import { NotificationToast, type ToastMessage, type ToastVariant } from './NotificationToast'
 import { loadState, saveState } from './persistence/db'
 import { recordReading, readingStatistics } from './tarot/statistics'
-import { formatReading } from './tarot/formatter'
+import { defaultReadingExportPreferences, formatReading } from './tarot/formatter'
 import { mapReading } from './tarot/mapping'
 import { DeckGallery } from './tarot/DeckGallery'
 import { parseSpread, reviewNumbering } from './tarot/parser'
 import { createReadyDeck, cycleTopCardToBottom, drawCards, remainingCards, shuffleDeck } from './tarot/shuffle'
-import type { AppState, DeckManifest, YesNoAnswer } from './types/tarot'
+import type { AppState, DeckManifest, ReadingExportPreferences, YesNoAnswer } from './types/tarot'
 import { OracleGallery } from './tarot/OracleGallery'
 import { midnightDeck } from './tarot/midnight'
 import { SpreadLibrary } from './tarot/SpreadLibrary'
@@ -145,6 +145,7 @@ function App() {
     }
   }, [showShuffleHelp, state?.stage])
 
+  const exportPreferences = manifest ? state?.readingExportPreferences?.[manifest.id] ?? defaultReadingExportPreferences(manifest.id) : undefined
   const parsed = state?.spread
   const review = useMemo(() => parsed && !parsed.presetId ? reviewNumbering(parsed) : null, [parsed])
   const count = parsed ? parsed.positions.filter((position) => position.type !== 'yes-no').length : (state?.drawCount ?? 20)
@@ -361,6 +362,10 @@ function App() {
     update({ deck: createReadyDeck(manifest.cards), stage: 'setup', preparationMode: 'custom', questionType: undefined, shuffleStatus: undefined, spread: null, reading: null, yesNoAnswers: {}, drawCount: 20, sourceText: '' })
   }
 
+  function setReadingExportPreferences(deckId: string, options: ReadingExportPreferences) {
+    update({ readingExportPreferences: { ...stateRef.current?.readingExportPreferences, [deckId]: options } })
+  }
+
   async function copyText(text: string, label: string) {
     if (!state?.reading) return
     try {
@@ -536,7 +541,9 @@ function App() {
           <button className="text-button return-button" onClick={() => { releaseShuffle(); update({ stage: 'setup', shuffleStatus: undefined }) }}>Return to preparation</button>
         </section>}
 
-        {state.stage === 'reading' && state.reading && <ReadingView reading={state.reading} spread={state.spread} answers={state.yesNoAnswers} onAnswer={(index: number, answer: YesNoAnswer) => update({ yesNoAnswers: { ...stateRef.current?.yesNoAnswers, [index]: answer } })} onCopy={() => copyText(formatReading(state.reading!, state.spread, state.yesNoAnswers), 'Reading')}
+        {state.stage === 'reading' && state.reading && <ReadingView reading={state.reading} spread={state.spread} answers={state.yesNoAnswers} onAnswer={(index: number, answer: YesNoAnswer) => update({ yesNoAnswers: { ...stateRef.current?.yesNoAnswers, [index]: answer } })} onCopy={() => copyText(formatReading(state.reading!, state.spread, state.yesNoAnswers, exportPreferences), 'Reading')}
+          exportPreferences={exportPreferences} onExportPreferences={options => setReadingExportPreferences(manifest.id, options)}
+          supportsReflections={manifest.id === midnightDeck.id}
           statistics={state.reading.length ? readingStatistics(state.reading, state.session, new Map(manifest.cards.map(card => [card.id, card.name]))) : undefined}
           onCopyStatistics={text => copyText(text, 'Statistics')} onNew={newReading} onReset={remaining < deckSize ? resetDeck : undefined} />}
       </main>
