@@ -91,7 +91,16 @@ export interface ReadingExportPreferences {
   includeGuidance: boolean
 }
 
+export type OracleGuide = Record<Orientation | 'reflection', string>
+
+export interface MidnightGuidebook {
+  cards: Record<string, OracleGuide>
+  spreads: Record<string, string>
+}
+
 export interface AppState {
+  /** Imported locally; deliberately absent from deck assets and older saves. */
+  midnightGuidebook?: MidnightGuidebook
   readingExportPreferences?: Record<string, ReadingExportPreferences>
   retainStatistics?: boolean
   session?: ReadingSession

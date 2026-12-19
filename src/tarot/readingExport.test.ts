@@ -9,8 +9,8 @@ const first: RuntimeCard = { ...midnightDeck.cards[0], orientation: 'upright' }
 const second: RuntimeCard = { ...midnightDeck.cards[1], orientation: 'reversed' }
 const reading = [{ card: first }, { card: second }]
 const defaults = defaultReadingExportPreferences('midnight')
-const firstGuide = getOracleGuide(first.id)
-const secondGuide = getOracleGuide(second.id)
+const firstGuide = getOracleGuide(first.id)!
+const secondGuide = getOracleGuide(second.id)!
 
 describe('deck-specific Copy Reading', () => {
   it('defaults to the matching upright and reversed meanings in card order', () => {
@@ -79,7 +79,7 @@ describe('deck-specific Copy Reading', () => {
   it('exports one canonical guide per stable Midnight Oracle card ID', () => {
     expect(midnightDeck.cards).toHaveLength(50)
     for (const card of midnightDeck.cards) {
-      const guide = getOracleGuide(card.id)
+      const guide = getOracleGuide(card.id)!
       const text = formatReading([{ card: { ...card, orientation: 'reversed' } }], null, {}, {
         ...defaults, meaningMode: 'both', includeReflections: true,
       })

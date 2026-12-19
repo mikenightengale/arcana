@@ -133,3 +133,18 @@ include spread guidance and, on Midnight Oracle, reflection questions separately
 Arcana remembers your choices per deck in this browser. Midnight Oracle defaults
 to the drawn orientation's built-in meaning and any predefined spread guidance,
 without reflections. Traditional Tarot's default copy format is unchanged.
+
+#### Private Midnight Oracle guidebook
+
+In a Midnight Oracle reading, open **Copy reading options → Private
+Guidebook** and choose **Import private guidebook**. Select your original UTF-8
+`.txt` reference with all 50 numbered cards (Upright, Reversed, Reflection)
+followed by the **CARD SPREADS:** section and all five named spreads. An invalid
+file does not replace a previously imported one.
+
+The imported text stays in this browser's IndexedDB and is used in readings
+and in the Copy Reading modes you select. It survives reloads, deck resets and
+updates on the same site. Import again on another device or browser, or after
+clearing site data. Use **Replace imported guidebook** to change the data or
+**Remove imported guidebook** to return to the built-in summaries. Copying
+places the selected text on your clipboard; Arcana does not upload the file.

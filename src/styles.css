@@ -184,3 +184,8 @@ textarea:focus { border-color: rgba(173,145,244,.55); box-shadow: 0 0 0 3px rgba
 .reading-export-options > div { display: grid; gap: 10px; margin-top: 10px; font-size: 14px; }
 .reading-export-options select { display: block; max-width: 100%; margin-top: 4px; }
 .reading-export-options input[type="checkbox"] { accent-color: var(--lavender-bright); }
+.private-guidebook { display: grid; gap: 10px; min-width: 0; margin: 14px 0 0; border: 1px solid var(--lavender); border-radius: 6px; padding: 12px; font-size: 14px; }
+.private-guidebook p { margin: 0; }
+.private-guidebook input[type="file"] { display: block; max-width: 100%; margin-top: 6px; }
+.private-guidebook .text-button { justify-self: start; }
+.private-guidebook-text, .oracle-meaning p { white-space: pre-wrap; }

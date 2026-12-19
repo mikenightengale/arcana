@@ -7,7 +7,7 @@ import { readingEntries } from './tarot/mapping'
 import { SpreadLayout } from './tarot/SpreadLayout'
 import { CrystalCard } from './tarot/CrystalCard'
 import { getCardMeaning } from './tarot/meanings'
-import type { ReadingExportPreferences, ReadingMeaningMode, ReadingPosition, TarotSpread, YesNoAnswer, YesNoAnswers } from './types/tarot'
+import type { MidnightGuidebook, ReadingExportPreferences, ReadingMeaningMode, ReadingPosition, TarotSpread, YesNoAnswer, YesNoAnswers } from './types/tarot'
 
 // Native lazy decoding avoids constructing SVG scenes during mobile scrolling.
 const mobileQuery = '(max-width: 820px), (pointer: coarse)'
@@ -67,15 +67,17 @@ const statIcons = {
   'Court cards': ['amber', 'M3 6l5 5 4-8 4 8 5-5-2 11H5ZM6 21h12'],
 }
 
-export function ReadingView({ reading, spread, statistics, onCopyStatistics, onCopy, onNew, onReset, answers = {}, onAnswer, exportPreferences, onExportPreferences, supportsReflections }: {
+export function ReadingView({ reading, spread, statistics, onCopyStatistics, onCopy, onNew, onReset, answers = {}, onAnswer, exportPreferences, onExportPreferences, supportsReflections, guidebook, onImportGuidebook, onRemoveGuidebook }: {
   exportPreferences?: ReadingExportPreferences; onExportPreferences?: (options: ReadingExportPreferences) => void
   supportsReflections?: boolean
+  guidebook?: MidnightGuidebook; onImportGuidebook?: (file: File) => Promise<void>; onRemoveGuidebook?: () => void
   statistics?: ReturnType<typeof readingStatistics>
   onCopyStatistics?: (text: string) => void
   answers?: YesNoAnswers; onAnswer?: (index: number, answer: YesNoAnswer) => void
   reading: ReadingPosition[]; spread: TarotSpread | null; onCopy: () => void; onNew: () => void; onReset?: () => void
 }) {
   const Art = useMobileArt() ? MobileArt : ReadingArt
+  const [importingGuidebook, setImportingGuidebook] = useState(false)
   const [onlyPending, setOnlyPending] = useState(true)
   const [editingOther, setEditingOther] = useState<number>()
   const entries = readingEntries(reading, spread, answers)
@@ -145,6 +147,24 @@ export function ReadingView({ reading, spread, statistics, onCopyStatistics, onC
         <label><input type="checkbox" checked={exportPreferences.includeGuidance}
           onChange={event => onExportPreferences({ ...exportPreferences, includeGuidance: event.currentTarget.checked })} /> Include spread interpretation guidance</label>
       </div>
+      {onImportGuidebook && <fieldset className="private-guidebook">
+        <legend>Private Guidebook</legend>
+        <p role="status">{guidebook
+          ? `Original guidebook meanings active · ${Object.keys(guidebook.cards).length} cards and ${Object.keys(guidebook.spreads).length} spreads imported.`
+          : 'Public summarized meanings active. No private guidebook imported.'}</p>
+        <label>{guidebook ? 'Replace imported guidebook' : 'Import private guidebook'}
+          <input type="file" accept=".txt,text/plain" disabled={importingGuidebook} onChange={async event => {
+            const file = event.currentTarget.files?.[0]
+            event.currentTarget.value = ''
+            if (!file) return
+            setImportingGuidebook(true)
+            try { await onImportGuidebook(file) } finally { setImportingGuidebook(false) }
+          }} />
+        </label>
+        <small>The text stays in this browser. Copy Reading may put it on your clipboard.</small>
+        {guidebook && <button className="text-button" type="button" disabled={importingGuidebook}
+          onClick={onRemoveGuidebook}>Remove imported guidebook</button>}
+      </fieldset>}
     </details>}
     {questions.length > 0 && <div className="answer-tools" id="answer-progress" tabIndex={-1}>
       <strong aria-live="polite">{answered} of {questions.length} answered</strong>
@@ -159,7 +179,7 @@ export function ReadingView({ reading, spread, statistics, onCopyStatistics, onC
       </button>}
       {onlyPending && !pending.length && editingOther === undefined && <small>All answered. Turn off the filter to review.</small>}
     </div>}
-    {spread?.presetId ? <SpreadLayout spread={spread} reading={reading} /> : <div className="reading-grid">
+    {spread?.presetId ? <SpreadLayout spread={spread} reading={reading} guidebook={guidebook} /> : <div className="reading-grid">
       {visible.map(({ position, card, index }, order, entries) => <Fragment key={index}>
         {position?.sectionTitle && (order === 0 || entries[order - 1].position?.sectionTitle !== position.sectionTitle) && <h2 className="reading-section-title">{position.sectionTitle}</h2>}
         {position?.type === 'yes-no' ? <ManualQuestion position={position} index={index}
@@ -183,7 +203,7 @@ export function ReadingView({ reading, spread, statistics, onCopyStatistics, onC
         {card.arcana === 'oracle' ? <OracleFace card={card} /> : <Art card={card} />}
         <div className="card-copy"><span className="position-index">{String(position?.number ?? index + 1).padStart(2, '0')}</span><div className="position-text">{position?.title && <h2>{position.title}</h2>}{position?.question && <p>{position.question}</p>}</div></div>
         <div className="card-label"><strong className="card-name">{card.name}</strong>{card.orientation === 'reversed' && <span className="card-orientation">Reversed</span>}</div>
-        {card.arcana === 'oracle' ? <OracleMeaning card={card} /> : <p className="card-meaning">{getCardMeaning(card.id, card.orientation) ?? 'A meaning guide is not available for this card.'}</p>}
+        {card.arcana === 'oracle' ? <OracleMeaning card={card} guidebook={guidebook} /> : <p className="card-meaning">{getCardMeaning(card.id, card.orientation) ?? 'A meaning guide is not available for this card.'}</p>}
       </article>}
       </Fragment>)}
     </div>}

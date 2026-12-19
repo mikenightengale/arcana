@@ -11,6 +11,7 @@ import { createReadyDeck, cycleTopCardToBottom, drawCards, remainingCards, shuff
 import type { AppState, DeckManifest, ReadingExportPreferences, YesNoAnswer } from './types/tarot'
 import { OracleGallery } from './tarot/OracleGallery'
 import { midnightDeck } from './tarot/midnight'
+import { parsePrivateGuidebook } from './tarot/privateGuidebook'
 import { SpreadLibrary } from './tarot/SpreadLibrary'
 import { SpreadLayout } from './tarot/SpreadLayout'
 import './spreads.css'
@@ -366,6 +367,18 @@ function App() {
     update({ readingExportPreferences: { ...stateRef.current?.readingExportPreferences, [deckId]: options } })
   }
 
+  async function importPrivateGuidebook(file: File) {
+    try {
+      if (file.size > 1024 * 1024) throw new Error('Choose a plain-text guidebook under 1 MiB.')
+      const guidebook = parsePrivateGuidebook(await file.text())
+      update({ midnightGuidebook: guidebook })
+      notify('success', 'Private Midnight Oracle guidebook imported.')
+    } catch (reason) {
+      const message = reason instanceof Error ? reason.message : 'The reference file could not be read.'
+      notify('error', `${message} No guidebook was changed.`)
+    }
+  }
+
   async function copyText(text: string, label: string) {
     if (!state?.reading) return
     try {
@@ -541,9 +554,12 @@ function App() {
           <button className="text-button return-button" onClick={() => { releaseShuffle(); update({ stage: 'setup', shuffleStatus: undefined }) }}>Return to preparation</button>
         </section>}
 
-        {state.stage === 'reading' && state.reading && <ReadingView reading={state.reading} spread={state.spread} answers={state.yesNoAnswers} onAnswer={(index: number, answer: YesNoAnswer) => update({ yesNoAnswers: { ...stateRef.current?.yesNoAnswers, [index]: answer } })} onCopy={() => copyText(formatReading(state.reading!, state.spread, state.yesNoAnswers, exportPreferences), 'Reading')}
+        {state.stage === 'reading' && state.reading && <ReadingView reading={state.reading} spread={state.spread} answers={state.yesNoAnswers} onAnswer={(index: number, answer: YesNoAnswer) => update({ yesNoAnswers: { ...stateRef.current?.yesNoAnswers, [index]: answer } })} onCopy={() => copyText(formatReading(state.reading!, state.spread, state.yesNoAnswers, exportPreferences, state.midnightGuidebook), 'Reading')}
           exportPreferences={exportPreferences} onExportPreferences={options => setReadingExportPreferences(manifest.id, options)}
           supportsReflections={manifest.id === midnightDeck.id}
+          guidebook={state.midnightGuidebook}
+          onImportGuidebook={manifest.id === midnightDeck.id ? importPrivateGuidebook : undefined}
+          onRemoveGuidebook={() => update({ midnightGuidebook: undefined })}
           statistics={state.reading.length ? readingStatistics(state.reading, state.session, new Map(manifest.cards.map(card => [card.id, card.name]))) : undefined}
           onCopyStatistics={text => copyText(text, 'Statistics')} onNew={newReading} onReset={remaining < deckSize ? resetDeck : undefined} />}
       </main>

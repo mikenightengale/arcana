@@ -811,7 +811,60 @@ describe('Copy Reading preferences', () => {
 
     render(<App />)
     fireEvent.click(await screen.findByRole('button', { name: 'Copy reading' }))
-    await waitFor(() => expect(mocks.writeText).toHaveBeenCalledWith(expect.stringContaining(getOracleGuide(first.id).reversed)))
-    expect(mocks.writeText.mock.lastCall![0]).toContain(getOracleGuide(first.id).reflection)
+    await waitFor(() => expect(mocks.writeText).toHaveBeenCalledWith(expect.stringContaining(getOracleGuide(first.id)!.reversed)))
+    expect(mocks.writeText.mock.lastCall![0]).toContain(getOracleGuide(first.id)!.reflection)
+  })
+})
+
+describe('Private Guidebook', () => {
+  it('imports text, restores it on reload, rejects bad replacements, replaces and removes it', async () => {
+    const { midnightDeck, getOracleGuide } = await import('./tarot/midnight')
+    const { oracleSpreadLibrary } = await import('./tarot/spreads')
+    const first = { ...midnightDeck.cards[0], orientation: 'reversed' as const }
+    const active = { ...state, deckId: midnightDeck.id, spread: null, reading: [{ card: first }],
+      deck: { ...state.deck, cards: midnightDeck.cards.map(card => ({ ...card, orientation: 'reversed' as const })) } }
+    const guideText = (version: string) => [
+      ...midnightDeck.cards.map((card, i) => `${i + 1}. ${card.name}\nUpright: ${version} upright ${i}\nReversed: ${version} reversed ${i}\nReflection: ${version} reflection ${i}`),
+      'CARD SPREADS:',
+      ...oracleSpreadLibrary.map(spread => `${spread.title}:\n${version} synthetic spread text.`),
+    ].join('\n\n')
+    const select = (label: string, content: string) => {
+      const file = new File([content], 'synthetic-guide.txt', { type: 'text/plain' })
+      Object.defineProperty(file, 'text', { value: async () => content })
+      fireEvent.change(screen.getByLabelText(label), { target: { files: [file] } })
+    }
+
+    mocks.loadState.mockResolvedValue(active)
+    const firstRender = render(<App />)
+    fireEvent.click(await screen.findByText('Copy reading options'))
+    expect(screen.getByText(/Public summarized meanings active/)).toBeInTheDocument()
+    const fetches = vi.mocked(fetch).mock.calls.length
+    select('Import private guidebook', guideText('First fixture'))
+    expect(await screen.findByText(/Original guidebook meanings active · 50 cards and 5 spreads/)).toBeInTheDocument()
+    expect(screen.getByText('First fixture reversed 0')).toBeInTheDocument()
+    expect(screen.getByText('First fixture reflection 0')).toBeInTheDocument()
+    expect(fetch).toHaveBeenCalledTimes(fetches)
+    await waitFor(() => expect(mocks.saveState).toHaveBeenLastCalledWith(expect.objectContaining({
+      midnightGuidebook: expect.objectContaining({ cards: expect.any(Object), spreads: expect.any(Object) }),
+    })))
+    const saved = mocks.saveState.mock.lastCall![0]
+    firstRender.unmount()
+
+    mocks.loadState.mockResolvedValue(saved)
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Copy reading' }))
+    await waitFor(() => expect(mocks.writeText).toHaveBeenCalledWith(expect.stringContaining('First fixture reversed 0')))
+    expect(mocks.writeText.mock.lastCall![0]).not.toContain('First fixture reflection 0')
+    fireEvent.click(screen.getByText('Copy reading options'))
+    select('Replace imported guidebook', 'not a reference')
+    expect(await screen.findByText(/No guidebook was changed/)).toBeInTheDocument()
+    expect(screen.getByText('First fixture reversed 0')).toBeInTheDocument()
+
+    select('Replace imported guidebook', guideText('Second fixture'))
+    expect(await screen.findByText('Second fixture reversed 0')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Remove imported guidebook' }))
+    expect(await screen.findByText(/Public summarized meanings active/)).toBeInTheDocument()
+    expect(screen.getByText(getOracleGuide(first.id)!.reversed)).toBeInTheDocument()
+    await waitFor(() => expect(mocks.saveState).toHaveBeenLastCalledWith(expect.objectContaining({ midnightGuidebook: undefined })))
   })
 })

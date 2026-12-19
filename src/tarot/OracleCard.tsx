@@ -1,6 +1,6 @@
 import { getOracleGuide } from './midnight'
 import { midnightScene } from './midnightArt'
-import type { RuntimeCard } from '../types/tarot'
+import type { MidnightGuidebook, RuntimeCard } from '../types/tarot'
 
 export function OracleFace({ card }: { card: RuntimeCard }) {
   const scene = midnightScene(card.id)
@@ -20,8 +20,8 @@ export function OracleFace({ card }: { card: RuntimeCard }) {
   </div>
 }
 
-export function OracleMeaning({ card }: { card: RuntimeCard }) {
-  const guide = getOracleGuide(card.id)
+export function OracleMeaning({ card, guidebook }: { card: RuntimeCard; guidebook?: MidnightGuidebook }) {
+  const guide = getOracleGuide(card.id, guidebook)
   if (!guide) return null
   return <div className="oracle-meaning">
     <p><strong>{card.orientation === 'reversed' ? 'Reversed' : 'Upright'}:</strong> {guide[card.orientation]}</p>

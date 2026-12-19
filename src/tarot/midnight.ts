@@ -1,5 +1,5 @@
 // Interpretations and prompts are paraphrased from the supplied deck reference.
-import type { DeckManifest } from '../types/tarot'
+import type { DeckManifest, MidnightGuidebook, OracleGuide } from '../types/tarot'
 
 export const midnightDeck: DeckManifest = {
   id: 'midnight', name: 'Midnight Oracle', cardBack: 'back.svg',
@@ -560,6 +560,6 @@ const summaries = {
   }
 }
 
-export function getOracleGuide(id: string) {
-  return (summaries as Record<string, { upright: string; reversed: string; reflection: string }>)[id]
+export function getOracleGuide(id: string, guidebook?: MidnightGuidebook): OracleGuide | undefined {
+  return guidebook?.cards[id] ?? (summaries as Record<string, OracleGuide | undefined>)[id]
 }

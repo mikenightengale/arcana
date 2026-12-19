@@ -1,4 +1,4 @@
-import type { Orientation, ReadingExportPreferences, ReadingPosition, RuntimeCard, TarotSpread, YesNoAnswers } from '../types/tarot'
+import type { MidnightGuidebook, Orientation, ReadingExportPreferences, ReadingPosition, RuntimeCard, TarotSpread, YesNoAnswers } from '../types/tarot'
 import { readingEntries } from './mapping'
 import { getCardMeaning } from './meanings'
 import { getOracleGuide, midnightDeck } from './midnight'
@@ -13,7 +13,7 @@ const labels: Record<Orientation, string> = { upright: 'Upright', reversed: 'Rev
 
 export function formatReading(
   reading: ReadingPosition[], spread: TarotSpread | null, answers: YesNoAnswers = {},
-  preferences?: ReadingExportPreferences,
+  preferences?: ReadingExportPreferences, guidebook?: MidnightGuidebook,
 ): string {
   const oracle = reading.some(({ card }) => card.arcana === 'oracle')
     || spread?.provenance === 'Midnight Oracle' || !!spread?.presetId?.startsWith('midnight-')
@@ -22,27 +22,28 @@ export function formatReading(
     const isOracle = card.arcana === 'oracle'
     const orientation = card.orientation === 'reversed' ? 'reversed' : 'upright'
     const suffix = isOracle || orientation === 'reversed' ? ` — ${labels[orientation]}` : ''
-    const guide = isOracle ? getOracleGuide(card.id) : undefined
+    const guide = isOracle ? getOracleGuide(card.id, guidebook) : undefined
     const modes: Orientation[] = options.meaningMode === 'both' ? ['upright', 'reversed']
       : options.meaningMode === 'applicable' ? [orientation] : []
     const extra = modes.flatMap(mode => {
       const meaning = isOracle ? guide?.[mode] : getCardMeaning(card.id, mode)
-      return meaning ? [`${indent}**${labels[mode]} meaning:** ${meaning}`] : []
+      return meaning ? [`${indent}**${labels[mode]} meaning:** ${meaning.replaceAll('\n', '\n' + indent)}`] : []
     })
-    if (options.includeReflections && guide?.reflection) extra.push(`${indent}**Reflection:** ${guide.reflection}`)
+    if (options.includeReflections && guide?.reflection) extra.push(`${indent}**Reflection:** ${guide.reflection.replaceAll('\n', '\n' + indent)}`)
     return [card.name + suffix, ...extra].join('\n')
   }
   const list = () => reading.map(({ card }, index) => `${index + 1}. ${formatCard(card, '   ')}`).join('\n')
   if (!spread) return oracle ? `## Midnight Oracle\n\n${list()}` : list()
   if (spread.presetId) {
     const definition = (oracle ? oracleSpreadLibrary : spreadLibrary).find(item => item.id === spread.presetId)
-    const guidance = options.includeGuidance ? definition?.description ?? spread.description : undefined
+    const privateGuidance = oracle ? guidebook?.spreads[spread.presetId] : undefined
+    const guidance = options.includeGuidance ? privateGuidance ?? definition?.description ?? spread.description : undefined
     return [
       `## ${oracle ? 'Midnight Oracle Spread' : 'Tarot Spread'} — “${spread.title}”`,
       `Category: ${spread.category}`,
-      ...(guidance ? [`**Interpretation guidance:** ${guidance}`] : []),
+      ...(guidance ? [privateGuidance ? `**Interpretation guidance:**\n\n${guidance}` : `**Interpretation guidance:** ${guidance}`] : []),
       ...readingEntries(reading, spread, answers).map(({ position, card }) => {
-        const role = options.includeGuidance ? definition?.positions.find(p => p.id === position!.id)?.meaning ?? position!.meaning : undefined
+        const role = options.includeGuidance && !privateGuidance ? definition?.positions.find(p => p.id === position!.id)?.meaning ?? position!.meaning : undefined
         return [`${position!.number}. **${position!.title}**`,
           `   ${position!.question.replace(/\s*\n\s*/g, ' ')}`,
           ...(role ? [`   **Position guidance:** ${role}`] : []),
